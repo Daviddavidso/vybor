@@ -1,0 +1,206 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ВЫБОР — витрина финансовых предложений: карты, деньги до зарплаты, РКО</title>
+<meta name="description" content="Дебетовые и кредитные карты, деньги до зарплаты и расчётные счета для бизнеса — собраны в одной витрине. Оформление онлайн на сайте банка или МФО.">
+
+<!-- Пока в карточках нет наименования рекламодателя и ИНН, страницу лучше
+     держать закрытой от поисковиков: erid без реквизитов — неполная
+     маркировка. Появятся реквизиты от партнёрки — удалите строку ниже. -->
+<meta name="robots" content="noindex, nofollow">
+
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<meta name="theme-color" content="#08080A">
+<!-- Тема только тёмная: иначе при системной светлой браузер перекрашивает
+     свои же элементы — списки, автозаполнение, скроллбары -->
+<meta name="color-scheme" content="dark">
+
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="ВЫБОР">
+<meta property="og:locale" content="ru_RU">
+<meta property="og:title" content="ВЫБОР — выгода начинается с правильного выбора">
+<meta property="og:description" content="Дебетовые и кредитные карты, деньги до зарплаты, РКО для бизнеса — в одной витрине.">
+
+<link rel="preload" href="fonts/gyByhwUxId8gMEwYGFWNOITddY4.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="fonts/fonts.css">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+
+<a class="skip-link" href="#main">Перейти к основному содержимому</a>
+
+<!-- Декорации фона. Ни одна из них ничего не значит для содержания. -->
+<div class="bg" aria-hidden="true">
+  <div class="bg__glow bg__glow--one"></div>
+  <div class="bg__glow bg__glow--two"></div>
+  <div class="bg__grid"><span></span><span></span><span></span><span></span><span></span></div>
+  <div class="bg__noise"></div>
+</div>
+
+<header class="header">
+  <div class="shell header__inner">
+    <a class="brand" href="#main" id="brand-link">
+      <span class="brand__mark" aria-hidden="true">В</span>
+      <span class="brand__name" id="brand-name">ВЫБОР</span>
+    </a>
+
+    <nav class="nav" aria-label="Основная навигация">
+      <ul class="nav__list">
+        <li><a href="#offers">Офферы</a></li>
+        <li><a href="#how">Как это работает</a></li>
+        <li><a href="#why">Почему здесь</a></li>
+        <li><a href="#faq">Вопросы</a></li>
+      </ul>
+    </nav>
+
+    <a class="glass glass--accent glass--sm header__cta" href="#offers">
+      <span class="glass__label">Смотреть офферы</span>
+    </a>
+  </div>
+</header>
+
+<main id="main" tabindex="-1">
+
+  <!-- ============================== ПЕРВЫЙ ЭКРАН ============================== -->
+  <section class="hero" aria-labelledby="hero-title">
+    <div class="shell">
+
+      <p class="badge" id="hero-badge">
+        <span class="badge__dot" aria-hidden="true"></span>
+        Только самые выгодные предложения — здесь
+      </p>
+
+      <h1 class="hero__title" id="hero-title">Выгода начинается с правильного выбора</h1>
+
+      <p class="hero__subtitle" id="hero-lead-title">Всё, что нужно для ваших финансов — здесь</p>
+
+      <p class="hero__lead" id="hero-lead">Деньги на карту, дебетовые и кредитные карты, РКО для бизнеса — собрали самые популярные и лучшие финансовые предложения для вас в одной удобной витрине. Выбирайте подходящий вариант и оформляйте онлайн, без очередей и лишней суеты.</p>
+
+      <div class="hero__actions">
+        <a class="glass glass--accent" href="#offers">
+          <span class="glass__label">Выбрать предложение</span>
+          <svg class="glass__arrow" viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path d="M2 8h11M9 4l4 4-4 4" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        </a>
+        <a class="glass" href="#how">
+          <span class="glass__label">Как это работает</span>
+        </a>
+      </div>
+
+      <ul class="stats" id="stats" aria-label="Коротко о витрине">
+        <!-- заполняется из data.js -->
+      </ul>
+
+    </div>
+  </section>
+
+  <!-- ================================ ПАРТНЁРЫ ================================ -->
+  <section class="ticker" aria-labelledby="ticker-title">
+    <h2 class="visually-hidden" id="ticker-title">Партнёры витрины</h2>
+    <div class="ticker__box">
+      <div class="ticker__track" id="ticker"><!-- из data.js --></div>
+    </div>
+    <div class="shell ticker__foot">
+      <button type="button" class="link-btn" id="ticker-toggle" aria-pressed="false">Остановить движение строки</button>
+    </div>
+  </section>
+
+  <!-- ================================= КАТАЛОГ ================================ -->
+  <section class="section" id="offers" aria-labelledby="offers-title">
+    <div class="shell">
+
+      <p class="eyebrow"><span>01</span> Каталог</p>
+      <h2 class="section__title" id="offers-title">Актуальные предложения</h2>
+      <p class="section__lead">Каждая карточка ведёт на официальный сайт банка или МФО. Витрина ничего не продаёт и не берёт комиссию с посетителя.</p>
+
+      <div class="filters">
+        <h3 class="visually-hidden" id="filters-title">Фильтр офферов по категории</h3>
+        <div class="filters__row" role="group" aria-labelledby="filters-title" id="filters"><!-- из data.js --></div>
+      </div>
+
+      <!-- Живой регион стоит в разметке заранее: добавленный скриптом после
+           загрузки, в WebKit он иногда не регистрируется, и первое
+           переключение фильтра осталось бы неозвученным. -->
+      <p class="visually-hidden" id="offers-status" aria-live="polite" aria-atomic="true"></p>
+      <p class="offers__count" id="offers-count" aria-hidden="true"></p>
+
+      <ul class="cards" id="cards"><!-- из data.js --></ul>
+
+      <div class="empty" id="empty" hidden>
+        <p class="empty__text">В этой категории пока нет предложений.</p>
+        <button type="button" class="glass glass--sm" id="empty-reset"><span class="glass__label">Показать все офферы</span></button>
+      </div>
+
+      <noscript>
+        <p class="noscript">Каталог предложений собирается скриптом. Включите JavaScript, чтобы увидеть список.</p>
+      </noscript>
+
+    </div>
+  </section>
+
+  <!-- ============================ КАК ЭТО РАБОТАЕТ =========================== -->
+  <section class="section" id="how" aria-labelledby="how-title">
+    <div class="shell">
+      <p class="eyebrow"><span>02</span> Порядок</p>
+      <h2 class="section__title" id="how-title">Как это работает</h2>
+      <p class="section__lead" id="how-lead"></p>
+      <ol class="steps" id="steps"><!-- из data.js --></ol>
+    </div>
+  </section>
+
+  <!-- ============================== ПОЧЕМУ ЗДЕСЬ ============================= -->
+  <section class="section" id="why" aria-labelledby="why-title">
+    <div class="shell">
+      <p class="eyebrow"><span>03</span> Причины</p>
+      <h2 class="section__title" id="why-title">Почему здесь</h2>
+      <p class="section__lead" id="why-lead"></p>
+      <ul class="reasons" id="reasons"><!-- из data.js --></ul>
+    </div>
+  </section>
+
+  <!-- ============================= ЧАСТЫЕ ВОПРОСЫ ============================ -->
+  <section class="section section--faq" id="faq" aria-labelledby="faq-title">
+    <div class="shell shell--narrow">
+      <p class="eyebrow"><span>04</span> Вопросы</p>
+      <h2 class="section__title" id="faq-title">Частые вопросы</h2>
+      <p class="section__lead" id="faq-lead"></p>
+      <div class="faq" id="faq-list"><!-- из data.js --></div>
+    </div>
+  </section>
+
+</main>
+
+<footer class="footer">
+  <div class="shell">
+    <h2 class="visually-hidden">Правовая информация</h2>
+
+    <div class="footer__top">
+      <a class="brand brand--footer" href="#main">
+        <span class="brand__mark" aria-hidden="true">В</span>
+        <span class="brand__name">ВЫБОР</span>
+      </a>
+      <nav class="footer__nav" aria-label="Навигация в подвале">
+        <ul>
+          <li><a href="#offers">Офферы</a></li>
+          <li><a href="#how">Как это работает</a></li>
+          <li><a href="#why">Почему здесь</a></li>
+          <li><a href="#faq">Вопросы</a></li>
+        </ul>
+      </nav>
+    </div>
+
+    <p class="footer__text" id="footer-disclaimer"></p>
+    <p class="footer__text footer__text--dim" id="footer-legal"></p>
+
+    <p class="footer__bottom">
+      <span class="footer__age" id="footer-age">18+</span>
+      <span id="footer-copy"></span>
+    </p>
+  </div>
+</footer>
+
+<script src="data.js"></script>
+<script src="script.js"></script>
+</body>
+</html>

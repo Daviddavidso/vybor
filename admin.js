@@ -538,6 +538,10 @@
       .replace(/\r?\n/g, '\\n') + "'";
   }
 
+  /* Открываем наружу для модуля публикации (publish.js): он собирает тот же
+     файл, что уходит в «Скачать data.js», и отправляет его на сайт. */
+  window.VYBOR_ADMIN = { buildDataFile: function () { return buildDataFile(); } };
+
   function buildDataFile() {
     var c = state.content;
     var out = [];

@@ -266,5 +266,15 @@
 
 <script src="data.js"></script>
 <script src="admin.js"></script>
+<!-- Сохранение прямо на сайт. Модуль сам рисует свои кнопки и прячется,
+     если рядом нет api.php (например, на GitHub Pages, где PHP не работает) —
+     тогда остаётся прежний путь: «Скачать data.js» и залить файл руками. -->
+<script>
+  window.PUBLISH = {
+    build: function () { return window.VYBOR_ADMIN.buildDataFile(); },
+    confirmText: 'Каталог на сайте будет заменён этой версией.'
+  };
+</script>
+<script src="publish.js?v=20260812"></script>
 </body>
 </html>

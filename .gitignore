@@ -1,0 +1,6 @@
+
+# пароль админки и служебные файлы публикации
+.admin-pass
+.login-tries
+published.json
+data.js.prev

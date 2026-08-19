@@ -125,19 +125,44 @@
       '<button class="pub__btn pub__btn--main" type="button" data-pub="c-yes">Сохранить на сайт</button>' +
     '</div>';
 
-  var anchor = cfg.after ? document.querySelector(cfg.after) : null;
-  if (anchor) anchor.parentNode.insertBefore(box, anchor.nextSibling);
-  else {
-    var main = document.querySelector('main') || document.body;
-    main.insertBefore(box, main.firstChild);
-  }
-  document.body.appendChild(dlg);
-  document.body.appendChild(confirmDlg);
+  /* Если страница уже принесла свои кнопки (общая оболочка админки), берём
+     их. Свой блок рисуем только там, где панель осталась старая — иначе
+     на экране оказались бы две пары одинаковых кнопок. */
+  var shell = document.getElementById('publish');
 
   function el(name, root) { return (root || box).querySelector('[data-pub="' + name + '"]'); }
 
-  var btnSave = el('save'), btnZip = el('zip'), btnRoll = el('rollback'), btnOut = el('logout');
-  var stateLine = el('state');
+  var btnSave, btnZip, btnRoll, btnOut, stateLine, extraSave;
+
+  if (shell) {
+    box = null;
+    btnSave = shell;
+    extraSave = document.getElementById('publish-2');
+    btnZip = document.getElementById('zip');
+    btnRoll = document.getElementById('rollback');
+    btnOut = document.getElementById('logout');
+    stateLine = document.getElementById('publish-state');
+  } else {
+    var anchor = cfg.after ? document.querySelector(cfg.after) : null;
+    if (anchor) anchor.parentNode.insertBefore(box, anchor.nextSibling);
+    else {
+      var main = document.querySelector('main') || document.body;
+      main.insertBefore(box, main.firstChild);
+    }
+    btnSave = el('save'); btnZip = el('zip'); btnRoll = el('rollback'); btnOut = el('logout');
+    stateLine = el('state');
+  }
+
+  document.body.appendChild(dlg);
+  document.body.appendChild(confirmDlg);
+
+  /* Живые области оболочки уже есть — свои не плодим. */
+  var shellStatus = document.getElementById('a-status');
+  if (shellStatus) { live.remove(); alert.remove(); live = shellStatus; alert = document.getElementById('a-alert'); }
+
+  /* Диалог подтверждения оболочки (#ask) переиспользуем: он уже вычитан
+     и одинаково ведёт себя во всех витринах. */
+  var shellAsk = document.getElementById('ask');
   var pass = dlg.querySelector('#pub-pass');
   var passErr = dlg.querySelector('#pub-pass-err');
 
@@ -193,6 +218,12 @@
     if (!on && spin) spin.remove();
   }
 
+  /* Что сравнивать на «есть ли несохранённые правки». Собранный файл для
+     этого не годится: в его шапке стоит время сборки. */
+  function snapshot() {
+    return typeof cfg.stateHash === 'function' ? cfg.stateHash() : cfg.build();
+  }
+
   function hashOf(s) {
     var h = 0;
     for (var i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) | 0;
@@ -214,7 +245,7 @@
   function refresh() {
     var when = niceTime(lastPublished.at);
     var now;
-    try { now = hashOf(cfg.build()); } catch (e) { now = null; }
+    try { now = hashOf(snapshot()); } catch (e) { now = null; }
     var pending = now === null || now !== published;
     stateLine.setAttribute('data-dirty', pending ? 'true' : 'false');
     if (pending) {
@@ -256,7 +287,7 @@
 
       authed = true;
       lastPublished = res.data.published || lastPublished;
-      published = action === 'rollback' ? null : hashOf(cfg.build());
+      published = action === 'rollback' ? null : hashOf(snapshot());
       btnOut.hidden = false; btnZip.hidden = false; btnRoll.hidden = false;
       refresh();
       say(action === 'rollback'
@@ -278,13 +309,40 @@
   var pendingRun = null;
 
   function ask(title, text, yes, fn) {
-    if (confirmDlg.open) return;
+    var d = shellAsk || confirmDlg;
+    if (d.open) return;
     pendingRun = fn;
+    if (shellAsk) {
+      document.getElementById('ask-title').textContent = title;
+      document.getElementById('ask-text').textContent = text;
+      var y = document.getElementById('ask-yes');
+      y.textContent = yes;
+      y.setAttribute('data-pub-run', '1');      // это наше подтверждение, не удаление
+      d.showModal();
+      document.getElementById('ask-no').focus({ preventScroll: true });
+      return;
+    }
     confirmDlg.querySelector('#pub-c-title').textContent = title;
     confirmDlg.querySelector('#pub-c-text').textContent = text;
     el('c-yes', confirmDlg).textContent = yes;
     confirmDlg.showModal();
     el('c-no', confirmDlg).focus();   // фокус на безопасную кнопку
+  }
+
+  /* Ядро админки делает работу в обработчике кнопки и там же чистит своё
+     pending; наш запуск помечен атрибутом, чтобы не спутать с удалением. */
+  if (shellAsk) {
+    document.getElementById('ask-yes').addEventListener('click', function () {
+      if (this.getAttribute('data-pub-run') !== '1') return;
+      this.removeAttribute('data-pub-run');
+      var fn = pendingRun;
+      pendingRun = null;
+      if (fn) fn();
+    });
+    document.getElementById('ask-no').addEventListener('click', function () {
+      var y = document.getElementById('ask-yes');
+      if (y.getAttribute('data-pub-run') === '1') { y.removeAttribute('data-pub-run'); pendingRun = null; }
+    });
   }
 
   el('c-no', confirmDlg).addEventListener('click', function () {
@@ -306,7 +364,7 @@
 
   /* ---------------------------------------------- кнопки --------------- */
 
-  btnSave.addEventListener('click', function () {
+  function onSaveClick() {
     if (inFlight) { say('Идёт сохранение, подождите.'); return; }
     if (typeof cfg.validate === 'function' && !cfg.validate()) return;
     ask('Сохранить каталог на сайте?',
@@ -314,7 +372,9 @@
         ' Прежняя версия сохранится — её вернёт кнопка «Вернуть предыдущую версию».',
         'Сохранить на сайт',
         function () { run('publish'); });
-  });
+  }
+  btnSave.addEventListener('click', onSaveClick);
+  if (extraSave) extraSave.addEventListener('click', onSaveClick);
 
   btnRoll.addEventListener('click', function () {
     ask('Вернуть предыдущую версию?',
@@ -436,11 +496,19 @@
     authed = !!res.data.auth;
     lastPublished = res.data.published || lastPublished;
     btnOut.hidden = !authed; btnZip.hidden = !authed; btnRoll.hidden = !authed;
-    try { published = hashOf(cfg.build()); } catch (e) { published = null; }
+    try { published = hashOf(snapshot()); } catch (e) { published = null; }
     refresh();
     /* Правки в админке модуль не отслеживает — просто пересчитываем состояние. */
     setInterval(refresh, 2000);
   }).catch(function () {
-    box.hidden = true;
+    /* Публиковать некуда — не дразним кнопкой. Остаётся «Скачать
+       резервную копию», её рисует ядро админки. */
+    if (box) box.hidden = true;
+    [btnSave, extraSave, btnZip, btnRoll, btnOut].forEach(function (b) { if (b) b.hidden = true; });
+    if (stateLine) {
+      stateLine.removeAttribute('data-dirty');
+      stateLine.textContent = 'Сохранение на сайт отсюда не работает: страница открыта не с сайта. '
+        + 'Правки остаются в браузере — выгрузить их можно кнопкой «Скачать резервную копию».';
+    }
   });
 })();

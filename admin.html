@@ -100,11 +100,31 @@
                 </select>
                 <span class="hint" id="f-logo-hint">Файлы лежат в папке logos. Нет нужного — оставьте пустым, встанет плашка с буквой.</span>
               </p>
+              <p class="field field--logo-url" id="f-logo-url-field" hidden>
+                <label for="f-logo-url">Ссылка на картинку</label>
+                <input type="url" id="f-logo-url" name="logoUrl" placeholder="https://"
+                       spellcheck="false" autocomplete="off" autocapitalize="off"
+                       aria-describedby="f-logo-url-hint">
+                <span class="hint" id="f-logo-url-hint">Вставьте прямую ссылку на картинку — png, jpg или svg.</span>
+              </p>
               <p class="field field--tone">
                 <label for="f-tone">Цвет плашки</label>
                 <input type="color" id="f-tone" name="tone" value="#2A2A32">
               </p>
             </div>
+
+            <p class="field">
+              <label for="f-logo-file">Загрузить свою картинку</label>
+              <span class="logo-file-row">
+                <input type="file" id="f-logo-file"
+                       accept="image/png,image/jpeg,image/webp,image/svg+xml"
+                       aria-describedby="f-logo-file-hint f-logo-file-err">
+                <span class="logo-preview" id="f-logo-preview" hidden><img id="f-logo-preview-img" alt=""></span>
+              </span>
+              <span class="hint" id="f-logo-file-hint">PNG, JPG, WebP или SVG до 4 МБ. Ужмётся до 512 px и попадёт в библиотеку «Мои картинки» — выбрать её можно для любого оффера.</span>
+              <span class="field-error" id="f-logo-file-err"></span>
+              <span id="f-logo-dl"></span>
+            </p>
           </fieldset>
 
           <fieldset>

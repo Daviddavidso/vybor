@@ -32,12 +32,51 @@
     ['sovcom', '.png', 'Совкомбанк'], ['tbank', '.png', 'Т-Банк'],
     ['turbozaim', '.png', 'Турбозайм'], ['ubrr', '.png', 'УБРиР'],
     ['vtb', '.png', 'ВТБ'], ['webbankir', '.png', 'Webbankir'],
-    ['zaymer', '.png', 'Займер'], ['zenit', '.png', 'Зенит']
+    ['zaymer', '.png', 'Займер'], ['zenit', '.png', 'Зенит'],
+    /* Пресеты, докачанные для групп «Банки» и «МФО» (favicon 128px). */
+    ['bspb', '.png', 'Банк Санкт-Петербург'], ['carmoney', '.png', 'CarMoney'],
+    ['halva', '.png', 'Халва'], ['lockobank', '.png', 'Локо-Банк'],
+    ['modulbank', '.png', 'Модульбанк'], ['nskbl', '.png', 'Банк Левобережный'],
+    ['pochtabank', '.png', 'Почта Банк'], ['raiffeisen', '.png', 'Райффайзен Банк'],
+    ['rshb', '.png', 'Россельхозбанк'], ['tochka', '.png', 'Точка'],
+    ['uralsib', '.png', 'Уралсиб'], ['webzaim', '.png', 'Веб-займ']
   ];
+
+  /* Готовые логотипы банков и МФО: те же файлы из папки logos, разложенные
+     по группам, чтобы не искать нужный банк в общем списке. value — имя
+     файла без расширения, как и у остальных пунктов селекта. */
+  var URL_LOGO = '__url__';
+  var PRESETS = [
+    { label: 'Банки', items: [
+      ['ozon', 'Ozon Банк'], ['akbars', 'Ак Барс Банк'], ['alfa', 'Альфа-Банк'],
+      ['zenit', 'Банк Зенит'], ['nskbl', 'Банк Левобережный'], ['bspb', 'Банк Санкт-Петербург'],
+      ['vtb', 'ВТБ'], ['gpb', 'Газпромбанк'], ['lockobank', 'Локо-Банк'],
+      ['modulbank', 'Модульбанк'], ['mts', 'МТС Банк'], ['otp', 'ОТП Банк'],
+      ['pochtabank', 'Почта Банк'], ['psb', 'ПСБ'], ['raiffeisen', 'Райффайзен Банк'],
+      ['renessans', 'Ренессанс Банк'], ['rshb', 'Россельхозбанк'], ['sber', 'Сбербанк'],
+      ['sovcom', 'Совкомбанк'], ['tbank', 'Т-Банк'], ['tochka', 'Точка'],
+      ['ubrr', 'УБРиР'], ['uralsib', 'Уралсиб'], ['halva', 'Халва']
+    ] },
+    { label: 'МФО', items: [
+      ['carmoney', 'CarMoney'], ['moneyman', 'MoneyMan'], ['bistrodengi', 'Быстроденьги'],
+      ['webzaim', 'Веб-займ'], ['webbankir', 'Веббанкир'], ['dozarplaty', 'До Зарплаты'],
+      ['ekapusta', 'еКапуста'], ['zaymer', 'Займер'], ['limezaim', 'Лайм-Займ'],
+      ['migcredit', 'МигКредит'], ['platiza', 'Платиза'], ['turbozaim', 'Турбозайм']
+    ] }
+  ];
+
+  function isPreset(key) {
+    for (var g = 0; g < PRESETS.length; g++)
+      for (var i = 0; i < PRESETS[g].items.length; i++)
+        if (PRESETS[g].items[i][0] === key) return true;
+    return false;
+  }
+
+  function isHttpLogo(v) { return /^https?:\/\//i.test(String(v || '')); }
 
   /* ------------------------------------------------------------ СОСТОЯНИЕ */
 
-  var state = { content: null, offers: null };
+  var state = { content: null, offers: null, library: null };
   var editing = -1;   /* индекс редактируемого оффера, -1 — новый */
 
   function clone(v) { return JSON.parse(JSON.stringify(v)); }
@@ -60,9 +99,12 @@
     if (draft && Array.isArray(draft.offers) && draft.content) {
       state.content = draft.content;
       state.offers = draft.offers;
+      state.library = Array.isArray(draft.library) ? draft.library : [];
     } else {
       state.content = clone(CONTENT);
       state.offers = clone(OFFERS);
+      /* Старый data.js может быть собран до появления библиотеки. */
+      state.library = (typeof LIBRARY !== 'undefined' && Array.isArray(LIBRARY)) ? clone(LIBRARY) : [];
     }
   }
 
@@ -112,6 +154,65 @@
     return null;
   }
 
+  /* Селект логотипа собирается через innerHTML — тексты приходят из имён
+     файлов и названий офферов, экранируем как в любом чужом тексте. */
+  function esc(s) {
+    return String(s == null ? '' : s)
+      .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;');
+  }
+
+  /* ------------------------------------------------- БИБЛИОТЕКА КАРТИНОК
+     Загруженные картинки живут в state.library и уезжают в data.js вместе
+     с каталогом: одну картинку можно выбрать для любого оффера, а не только
+     для того, где её загрузили. У оффера в поле logo стоит «lib:имя». */
+
+  function libFind(name) {
+    var lib = state.library || [];
+    for (var i = 0; i < lib.length; i++) if (lib[i].name === name) return lib[i];
+    return null;
+  }
+
+  function extFromDataUrl(u) {
+    if (u.indexOf('data:image/svg+xml') === 0) return 'svg';
+    if (u.indexOf('data:image/jpeg') === 0) return 'jpg';
+    if (u.indexOf('data:image/webp') === 0) return 'webp';
+    return 'png';
+  }
+
+  /* Что показать в <img src>: data: и http(s)-ссылки как есть, lib: из
+     библиотеки, остальное — файл из папки logos. Пустая строка — плашка. */
+  function logoSrc(logo, logoExt) {
+    if (!logo) return '';
+    if (logo.indexOf('data:') === 0) return logo;
+    if (isHttpLogo(logo)) return logo;
+    if (logo.indexOf('lib:') === 0) {
+      var it = libFind(logo.slice(4));
+      return it ? it.data : '';
+    }
+    return 'logos/' + logo + (logoExt || extOf(logo));
+  }
+
+  /* Раньше загруженная картинка лежала прямо в оффере строкой data:…
+     Переносим такие в библиотеку, чтобы ими можно было пользоваться
+     и в других офферах. Имя — из названия оффера. */
+  function migrateLogos() {
+    var moved = 0;
+    state.library = state.library || [];
+    state.offers.forEach(function (o) {
+      if (!o.logo || o.logo.indexOf('data:') !== 0) return;
+      moved++;
+      var base = String(o.title || '').replace(/[<>]/g, '').trim().slice(0, 40) ||
+                 'картинка-' + moved;
+      var name = base, n = 2;
+      while (libFind(name)) name = base + '-' + (n++);
+      state.library.push({ name: name, ext: extFromDataUrl(o.logo), data: o.logo });
+      o.logo = 'lib:' + name;
+      delete o.logoExt;
+    });
+    return moved;
+  }
+
   /* ------------------------------------------------------- ФОРМА ОФФЕРА */
 
   function fillSelects() {
@@ -123,17 +224,153 @@
       cat.appendChild(o);
     });
 
-    var logo = $('f-logo');
-    LOGOS.forEach(function (l) {
-      var o = el('option', null, l[2] + ' (' + l[0] + l[1] + ')');
-      o.value = l[0];
-      logo.appendChild(o);
-    });
+    syncLogoSelect('');
   }
 
   function extOf(file) {
     for (var i = 0; i < LOGOS.length; i++) if (LOGOS[i][0] === file) return LOGOS[i][1];
     return '.png';
+  }
+
+  /* Пункты селекта логотипа: пустой, «Мои картинки» из библиотеки, группы
+     «Банки» и «МФО», ссылка из интернета, остальные файлы из папки logos.
+     Если в данных стоит имя, которого нигде нет, не теряем его молча —
+     показываем пунктом с пометкой. */
+  function logoOptions(sel) {
+    sel = sel || '';
+    var isUrl = isHttpLogo(sel);
+    var opts = '<option value=""' + (sel ? '' : ' selected') + '>— без логотипа —</option>';
+
+    var lib = state.library || [];
+    if (lib.length) {
+      opts += '<optgroup label="Мои картинки">' + lib.map(function (it) {
+        var v = 'lib:' + it.name;
+        return '<option value="' + esc(v) + '"' + (v === sel ? ' selected' : '') + '>' +
+               esc(it.name) + '</option>';
+      }).join('') + '</optgroup>';
+    }
+
+    PRESETS.forEach(function (g) {
+      opts += '<optgroup label="' + esc(g.label) + '">' + g.items.map(function (it) {
+        return '<option value="' + esc(it[0]) + '"' + (it[0] === sel ? ' selected' : '') + '>' +
+               esc(it[1]) + '</option>';
+      }).join('') + '</optgroup>';
+    });
+
+    /* Ссылка на чужой хостинг: файл не хранится у нас, в logo лежит URL. */
+    opts += '<option value="' + URL_LOGO + '"' + (isUrl ? ' selected' : '') + '>По ссылке из интернета…</option>';
+
+    if (sel.indexOf('data:') === 0) {
+      /* Немигрированный черновик: картинка лежит прямо в оффере. */
+      opts += '<option value="' + esc(sel) + '" selected>своя картинка (в оффере)</option>';
+    } else if (sel.indexOf('lib:') === 0 && !libFind(sel.slice(4))) {
+      opts += '<option value="' + esc(sel) + '" selected>' + esc(sel.slice(4)) + ' (нет в библиотеке)</option>';
+    } else if (sel && !isUrl && sel.indexOf('lib:') !== 0 && sel !== URL_LOGO) {
+      var known = false;
+      for (var i = 0; i < LOGOS.length; i++) if (LOGOS[i][0] === sel) { known = true; break; }
+      if (!known) opts += '<option value="' + esc(sel) + '" selected>' + esc(sel) + ' (файла нет)</option>';
+    }
+
+    /* Файлы, не попавшие в группы, идут общим списком, как и раньше. */
+    return opts + LOGOS.filter(function (l) { return !isPreset(l[0]); }).map(function (l) {
+      return '<option value="' + esc(l[0]) + '"' + (l[0] === sel ? ' selected' : '') + '>' +
+             esc(l[2] + ' (' + l[0] + l[1] + ')') + '</option>';
+    }).join('');
+  }
+
+  /* Пересобираем содержимое, но не сам узел селекта: замена узла роняет
+     фокус и слушатели. */
+  function syncLogoSelect(sel) {
+    $('f-logo').innerHTML = logoOptions(sel);
+  }
+
+  /* Поле «Ссылка на картинку» видно только при пункте «По ссылке из
+     интернета…». Прячем обёртку через hidden; если фокус в этот момент
+     внутри поля, сначала возвращаем его селекту — иначе он падает на body.
+     logo передаётся при заполнении формы: URL из оффера встаёт в поле. */
+  function syncUrlField(logo) {
+    var wrap = $('f-logo-url-field');
+    var input = $('f-logo-url');
+    if (typeof logo === 'string') input.value = isHttpLogo(logo) ? logo : '';
+    var show = $('f-logo').value === URL_LOGO;
+    if (show) {
+      wrap.hidden = false;
+    } else {
+      if (wrap.contains(document.activeElement)) $('f-logo').focus();
+      fieldError(input, '');
+      wrap.hidden = true;
+    }
+  }
+
+  /* Превью и ссылка «Скачать текущую картинку» показывают то, что сейчас
+     выбрано в селекте. href, имя файла и подпись меняются только вместе:
+     устаревшее имя при новой картинке хуже, чем ничего. */
+  function updateLogoAids() {
+    var sel = $('f-logo').value;
+    var it = null;
+    if (sel.indexOf('lib:') === 0) it = libFind(sel.slice(4));
+    else if (sel.indexOf('data:') === 0) it = { name: 'картинка', ext: extFromDataUrl(sel), data: sel };
+    else if (sel === URL_LOGO) {
+      /* Картинка по ссылке: превью показываем, а «скачать» не предлагаем —
+         файл и так лежит в интернете по этому адресу. */
+      var u = $('f-logo-url').value.trim();
+      if (isHttpLogo(u)) it = { data: u, remote: true };
+    }
+
+    var box = $('f-logo-preview');
+    if (it) {
+      $('f-logo-preview-img').src = it.data;
+      box.hidden = false;
+    } else {
+      $('f-logo-preview-img').removeAttribute('src');
+      box.hidden = true;
+    }
+
+    var dl = $('f-logo-dl');
+    if (it && it.remote) {
+      dl.textContent = '';
+    } else if (it) {
+      var fname = it.name + '.' + (it.ext || 'png');
+      dl.innerHTML = '<a class="dl" download="' + esc(fname) + '" href="' + it.data + '">' +
+        'Скачать текущую картинку<span class="visually-hidden"> (' + esc(fname) + ')</span></a>';
+    } else {
+      dl.textContent = '';
+    }
+  }
+
+  function logoFileReset() {
+    var input = $('f-logo-file');
+    input.value = '';
+    input.removeAttribute('aria-invalid');
+    $('f-logo-file-err').textContent = '';
+  }
+
+  /* Свою картинку вписываем в 512px на канвасе: фотографии с телефона
+     весят мегабайты, а в data.js они поедут текстом. SVG не трогаем —
+     это вектор, канвас его только испортит. */
+  function readLogoFile(file, done, fail) {
+    if (!file) return;
+    if (file.size > 4 * 1024 * 1024) return fail('Файл больше 4 МБ. Сожмите картинку и попробуйте снова.');
+    if (!/^image\/(png|jpe?g|webp|svg\+xml)$/.test(file.type)) return fail('Нужна картинка: PNG, JPG, WebP или SVG.');
+
+    var fr = new FileReader();
+    fr.onerror = function () { fail('Не получилось прочитать файл.'); };
+    fr.onload = function () {
+      if (file.type === 'image/svg+xml') return done(fr.result);
+      var img = new Image();
+      img.onerror = function () { fail('Файл не открылся как картинка.'); };
+      img.onload = function () {
+        var k = Math.min(1, 512 / Math.max(img.width, img.height));
+        var w = Math.max(1, Math.round(img.width * k));
+        var h = Math.max(1, Math.round(img.height * k));
+        var c = document.createElement('canvas');
+        c.width = w; c.height = h;
+        c.getContext('2d').drawImage(img, 0, 0, w, h);
+        done(file.type === 'image/jpeg' ? c.toDataURL('image/jpeg', .85) : c.toDataURL('image/png'));
+      };
+      img.src = fr.result;
+    };
+    fr.readAsDataURL(file);
   }
 
   /* Поля условий зависят от категории: у займа ставка, у РКО — открытие
@@ -192,6 +429,10 @@
   function resetForm() {
     editing = -1;
     $('offer-form').reset();
+    syncLogoSelect('');
+    syncUrlField('');
+    updateLogoAids();
+    logoFileReset();
     $('f-tone').value = '#2A2A32';
     renderSpecFields('', null);
     $('form-title').textContent = 'Новый оффер';
@@ -210,7 +451,12 @@
     $('f-title').value = o.title || '';
     $('f-tag').value = o.tag || '';
     $('f-hot').checked = !!o.hot;
-    $('f-logo').value = o.logo || '';
+    /* Логотип бывает файлом из папки, а бывает картинкой из библиотеки —
+       селект пересобирается под то, что стоит у оффера. */
+    syncLogoSelect(o.logo || '');
+    syncUrlField(o.logo || '');
+    updateLogoAids();
+    logoFileReset();
     $('f-tone').value = o.tone || '#2A2A32';
     $('f-url').value = o.url || '';
     renderSpecFields(o.cat, o);
@@ -233,7 +479,14 @@
     if ($('f-hot').checked) offer.hot = true;
 
     var logo = $('f-logo').value;
-    if (logo) {
+    if (logo === URL_LOGO) {
+      /* Картинка по ссылке: в logo кладём URL как есть. Пустое поле —
+         значит логотипа нет, встанет плашка с буквой. */
+      var picUrl = $('f-logo-url').value.trim();
+      if (picUrl) offer.logo = picUrl;
+    } else if (logo.indexOf('lib:') === 0 || logo.indexOf('data:') === 0) {
+      offer.logo = logo;    /* картинка из библиотеки или data: — расширение не нужно */
+    } else if (logo) {
       offer.logo = logo;
       var ext = extOf(logo);
       if (ext !== '.png') offer.logoExt = ext;
@@ -267,6 +520,15 @@
     } else if (!/^https?:\/\/.+/i.test(offer.url)) {
       bad('f-url', 'Ссылка должна начинаться с https:// и вести на страницу партнёра.');
     }
+
+    /* Ссылка на картинку проверяется только когда выбран пункт «По ссылке». */
+    if ($('f-logo').value === URL_LOGO) {
+      fieldError($('f-logo-url'), '');
+      var picUrl = $('f-logo-url').value.trim();
+      if (picUrl && !/^https?:\/\/.+/i.test(picUrl)) {
+        bad('f-logo-url', 'Ссылка на картинку должна начинаться с https://.');
+      }
+    }
     return errors;
   }
 
@@ -283,10 +545,11 @@
     state.offers.forEach(function (o, i) {
       var li = el('li', 'admin-item' + (i === editing ? ' admin-item--editing' : ''));
 
-      if (o.logo) {
+      var src = logoSrc(o.logo, o.logoExt);
+      if (src) {
         var tile = el('div', 'admin-item__logo');
         var img = el('img');
-        img.src = 'logos/' + o.logo + (o.logoExt || '.png');
+        img.src = src;
         img.alt = '';
         tile.appendChild(img);
         li.appendChild(tile);
@@ -588,6 +851,17 @@
     out.push('const CONTENT = ' + JSON.stringify(c, null, 2).replace(/^(\s*)"([A-Za-z_]\w*)":/gm, '$1$2:') + ';');
     out.push('');
 
+    /* Картинки, загруженные через админку. Выбираются в селекте логотипа
+       группой «Мои картинки», у оффера тогда стоит logo: 'lib:имя'. */
+    out.push('const LIBRARY = [');
+    (state.library || []).forEach(function (it, i) {
+      out.push('  { name: ' + q(it.name) + ', ext: ' + q(it.ext || 'png') +
+               ', data: ' + q(it.data) + ' }' +
+               (i === state.library.length - 1 ? '' : ','));
+    });
+    out.push('];');
+    out.push('');
+
     out.push('const OFFERS = [');
     state.offers.forEach(function (o, i) {
       var parts = [];
@@ -626,6 +900,7 @@
   /* --------------------------------------------------------------- СТАРТ */
 
   load();
+  var migrated = migrateLogos();
   fillSelects();
 
   /* Запоминаем «родные» подсказки полей: когда рядом появится текст ошибки,
@@ -638,6 +913,71 @@
   renderList();
   renderTextsForm();
   renderExport();
+
+  /* Старые загрузки переехали в библиотеку — говорим об этом сразу,
+     а не после первого сохранения. */
+  if (migrated) {
+    persist('Загруженные картинки перенесены в библиотеку «Мои картинки» — ' +
+            'теперь их можно выбирать для любого оффера. Не забудьте скачать data.js.');
+  }
+
+  $('f-logo').addEventListener('change', function () {
+    /* Что выбрали, то сразу видно: превью и ссылка скачивания.
+       Пункт «По ссылке» дополнительно открывает поле для URL. */
+    syncUrlField();
+    updateLogoAids();
+  });
+
+  /* URL вписан — превью обновляется на лету, как при выборе из библиотеки. */
+  $('f-logo-url').addEventListener('input', updateLogoAids);
+
+  /* Проверяем по уходу из поля, как и ссылку оффера: ошибка на первой же
+     букве только раздражает. */
+  $('f-logo-url').addEventListener('blur', function () {
+    var v = this.value.trim();
+    if (v && !/^https?:\/\/.+/i.test(v)) {
+      fieldError(this, 'Ссылка на картинку должна начинаться с https://.');
+    } else {
+      fieldError(this, '');
+    }
+  });
+
+  /* Битая ссылка — прячем превью, а не показываем сломанную картинку. */
+  $('f-logo-preview-img').addEventListener('error', function () {
+    $('f-logo-preview').hidden = true;
+  });
+
+  $('f-logo-file').addEventListener('change', function () {
+    var input = this;
+    var file = input.files && input.files[0];
+    /* Каждая новая попытка начинается с чистого листа */
+    $('f-logo-file-err').textContent = '';
+    input.removeAttribute('aria-invalid');
+
+    readLogoFile(file, function (dataUrl) {
+      /* В библиотеку — сразу: она общая для всех офферов, а не часть формы.
+         В оффер картинка попадёт кнопкой «Сохранить оффер», как и остальное. */
+      var base = String(file.name || '').replace(/\.[^.]+$/, '')
+        .replace(/[<>]/g, '').trim().slice(0, 40) || 'картинка';
+      var ext = file.type === 'image/svg+xml' ? 'svg'
+              : file.type === 'image/jpeg' ? 'jpg' : 'png';
+      state.library = state.library || [];
+      var name = base, n = 2;
+      while (libFind(name)) name = base + '-' + (n++);   // имена в списке должны различаться
+      state.library.push({ name: name, ext: ext, data: dataUrl });
+
+      /* Без перерисовки формы: фокус остаётся на поле файла, в селекте
+         встаёт новая картинка, превью и ссылка скачивания — рядом. */
+      syncLogoSelect('lib:' + name);
+      updateLogoAids();
+      persist('Картинка добавлена в библиотеку и выбрана — не забудьте сохранить оффер.');
+    }, function (msg) {
+      $('f-logo-file-err').textContent = msg;
+      input.setAttribute('aria-invalid', 'true');
+      input.value = '';
+      say(msg);
+    });
+  });
 
   $('f-cat').addEventListener('change', function () {
     /* Уже введённые условия не теряем: если ключ есть и в новой категории,

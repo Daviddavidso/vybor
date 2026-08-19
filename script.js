@@ -20,6 +20,8 @@
 
   var content = CONTENT;
   var offers = OFFERS;
+  /* Библиотека картинок из админки. Старый data.js собран до неё — тогда пусто. */
+  var library = (typeof LIBRARY !== 'undefined' && Array.isArray(LIBRARY)) ? LIBRARY : [];
   var draftActive = false;
 
   try {
@@ -29,6 +31,7 @@
       if (draft && Array.isArray(draft.offers) && draft.content) {
         content = draft.content;
         offers = draft.offers;
+        if (Array.isArray(draft.library)) library = draft.library;
         draftActive = true;
       }
     }
@@ -195,10 +198,28 @@
     /* Шапка карточки: логотип + партнёр + продукт */
     var head = el('div', 'card__head');
 
+    /* Логотип — файл из logos/, data:-картинка или «lib:имя» из библиотеки
+       админки. Записи нет — плашка с инициалами, как при битом файле. */
+    var src = '';
     if (offer.logo) {
+      if (offer.logo.indexOf('data:') === 0) {
+        src = offer.logo;
+      } else if (offer.logo.indexOf('lib:') === 0) {
+        for (var li2 = 0; li2 < library.length; li2++) {
+          if (library[li2].name === offer.logo.slice(4)) { src = library[li2].data; break; }
+        }
+      } else if (/^https?:\/\//i.test(offer.logo)) {
+        /* Картинка по ссылке из админки — адрес берём как есть. */
+        src = offer.logo;
+      } else {
+        src = 'logos/' + offer.logo + (offer.logoExt || '.png');
+      }
+    }
+
+    if (src) {
       var tile = el('div', 'card__logo');
       var img = el('img');
-      img.src = 'logos/' + offer.logo + (offer.logoExt || '.png');
+      img.src = src;
       /* alt пустой намеренно: название партнёра стоит рядом текстом,
          иначе скринридер прочитает его дважды подряд */
       img.alt = '';

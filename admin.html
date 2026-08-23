@@ -7,9 +7,9 @@
 <meta name="robots" content="noindex, nofollow">
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
 <meta name="color-scheme" content="dark">
-<link rel="stylesheet" href="fonts/fonts.css?v=202608191952">
-<link rel="stylesheet" href="styles.css?v=202608191952">
-<link rel="stylesheet" href="admin.css?v=202608191952">
+<link rel="stylesheet" href="fonts/fonts.css?v=202608240001">
+<link rel="stylesheet" href="styles.css?v=202608240001">
+<link rel="stylesheet" href="admin.css?v=202608240001">
 <style>
 /* Экран входа в админку ВЫБОРА. Виден только пока на body висит класс admin--locked. */
 body.admin--locked > *:not(#login-gate){ display:none !important; }
@@ -42,6 +42,18 @@ body.admin--locked #login-gate{ position:fixed; inset:0; z-index:1000; display:g
 .admin-logout:focus-visible{ outline:3px solid #ff5a6a; outline-offset:2px; }
 #login-gate .visually-hidden{ position:absolute !important; width:1px; height:1px; padding:0;
   margin:-1px; overflow:hidden; clip:rect(0 0 0 0); white-space:nowrap; border:0; }
+
+/* Переделка «Офферы»: категории → список выбранной → окно редактирования. */
+.admin-filters{ margin:2px 0 20px; }
+.admin-list-head{ display:flex; align-items:center; justify-content:space-between;
+  gap:14px; flex-wrap:wrap; margin:0 0 14px; }
+.admin-list-head h3{ margin:0; }
+.admin-list__empty{ list-style:none; color:#b7b7c1; padding:16px 2px; }
+.admin-dialog--form{ width:min(680px,94vw); max-width:94vw; max-height:90vh; overflow:auto; }
+.admin-dialog__head{ display:flex; align-items:flex-start; justify-content:space-between;
+  gap:12px; margin:0 0 10px; }
+.admin-dialog__head h3{ margin:0; }
+.admin-dialog__head .icon-btn{ flex:none; }
 </style>
 </head>
 <body class="admin admin--locked">
@@ -115,11 +127,25 @@ body.admin--locked #login-gate{ position:fixed; inset:0; z-index:1000; display:g
       <h2 id="offers-admin-title">Офферы</h2>
       <p class="admin-hint" id="offers-counter"></p>
 
-      <div class="admin-grid">
+      <h3 class="visually-hidden" id="admin-filters-title">Категории офферов</h3>
+      <div class="filters__row admin-filters" role="group" aria-labelledby="admin-filters-title" id="admin-filters"></div>
 
-        <!-- Форма -->
-        <form class="admin-form" id="offer-form" novalidate>
+      <div class="admin-list-head">
+        <h3 id="list-title" tabindex="-1">Каталог</h3>
+        <button type="button" class="glass glass--accent glass--sm" id="offer-add"><span class="glass__label">+ Добавить оффер</span></button>
+      </div>
+
+      <ul class="admin-list" id="offer-list"></ul>
+    </section>
+
+    <!-- Окно редактирования оффера. Нативный dialog ловит фокус и Escape,
+         на закрытии возвращает фокус на кнопку, с которой открыли. -->
+    <dialog id="offer-dialog" class="admin-dialog admin-dialog--form" aria-labelledby="form-title">
+      <form class="admin-form" id="offer-form" novalidate>
+        <div class="admin-dialog__head">
           <h3 id="form-title">Новый оффер</h3>
+          <button type="button" class="icon-btn" id="offer-dialog-close" aria-label="Закрыть без сохранения"><svg viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path d="M4 4l8 8M12 4l-8 8" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg></button>
+        </div>
 
           <fieldset>
             <legend>Данные оффера</legend>
@@ -210,18 +236,10 @@ body.admin--locked #login-gate{ position:fixed; inset:0; z-index:1000; display:g
 
           <div class="admin-actions">
             <button type="submit" class="glass glass--accent glass--sm"><span class="glass__label">Сохранить оффер</span></button>
-            <button type="button" class="glass glass--sm" id="form-clear"><span class="glass__label">Очистить форму</span></button>
+            <button type="button" class="glass glass--sm" id="offer-cancel"><span class="glass__label">Отмена</span></button>
           </div>
-        </form>
-
-        <!-- Список -->
-        <div class="admin-list-box">
-          <h3 id="list-title" tabindex="-1">Каталог</h3>
-          <ul class="admin-list" id="offer-list"></ul>
-        </div>
-
-      </div>
-    </section>
+      </form>
+    </dialog>
 
     <!-- ============================== ТЕКСТЫ ============================== -->
     <section class="admin-section" id="texts-admin" aria-labelledby="texts-admin-title">
@@ -352,8 +370,8 @@ body.admin--locked #login-gate{ position:fixed; inset:0; z-index:1000; display:g
      а не через 45 суток, пока держится кеш nginx на .js файлах.
      Если PHP на хостинге нет, ниже подхватывается обычный data.js. -->
 <script src="data.php"></script>
-<script>if(typeof OFFERS==="undefined"){document.write('<script src="data.js?v=202608191952"><\/script>');}</script>
-<script src="admin.js?v=202608191952"></script>
+<script>if(typeof OFFERS==="undefined"){document.write('<script src="data.js?v=202608240001"><\/script>');}</script>
+<script src="admin.js?v=202608240001"></script>
 <!-- Сохранение прямо на сайт. Модуль сам рисует свои кнопки и прячется,
      если рядом нет api.php (например, на GitHub Pages, где PHP не работает) —
      тогда остаётся прежний путь: «Скачать data.js» и залить файл руками. -->
@@ -363,7 +381,7 @@ body.admin--locked #login-gate{ position:fixed; inset:0; z-index:1000; display:g
     confirmText: 'Каталог на сайте будет заменён этой версией.'
   };
 </script>
-<script src="publish.js?v=202608191952"></script>
+<script src="publish.js?v=202608240001"></script>
 <script>
 /* Вход в админку ВЫБОРА. Пароль проверяется на стороне браузера, поэтому работает
    и на GitHub Pages, где PHP нет. Это лёгкий заслон, а не строгая защита: значение

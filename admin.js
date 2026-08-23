@@ -78,6 +78,7 @@
 
   var state = { content: null, offers: null, library: null };
   var editing = -1;   /* индекс редактируемого оффера, -1 — новый */
+  var activeCat = 'all';   /* выбранная категория-фильтр в списке офферов */
 
   function clone(v) { return JSON.parse(JSON.stringify(v)); }
   function $(id) { return document.getElementById(id); }
@@ -426,6 +427,15 @@
     }
   }
 
+  /* Открыть окно редактирования: нативный dialog сам ловит фокус и Escape
+     и на закрытии вернёт фокус на кнопку, с которой открыли. */
+  function openOfferDialog() {
+    clearError();
+    var d = $('offer-dialog');
+    if (!d.open) d.showModal();
+    $('f-cat').focus();
+  }
+
   function resetForm() {
     editing = -1;
     $('offer-form').reset();
@@ -462,9 +472,7 @@
     renderSpecFields(o.cat, o);
 
     $('form-title').textContent = 'Оффер: ' + (o.partner || '') + ' — ' + (o.title || '');
-    renderList();
-    $('f-partner').focus();
-    $('offers-admin').scrollIntoView({ block: 'start' });
+    openOfferDialog();
   }
 
   function readForm() {
@@ -534,16 +542,70 @@
 
   /* ------------------------------------------------------------- СПИСОК */
 
+  /* Кнопки-категории над списком — тот же класс .filter, что и на сайте,
+     поэтому вид и цвет совпадают с главной. Категория без офферов кнопки
+     не получает; если выбранная опустела, возвращаемся к «Все офферы». */
+  function renderCatFilters() {
+    var row = $('admin-filters');
+    if (!row) return;
+
+    var available = CATEGORIES.filter(function (c) {
+      return c.id === 'all' || state.offers.some(function (o) { return o.cat === c.id; });
+    });
+    if (activeCat !== 'all' && !available.some(function (c) { return c.id === activeCat; })) {
+      activeCat = 'all';
+    }
+
+    row.textContent = '';
+    available.forEach(function (cat) {
+      var btn = el('button', 'filter');
+      btn.type = 'button';
+      btn.setAttribute('aria-pressed', cat.id === activeCat ? 'true' : 'false');
+      btn.dataset.cat = cat.id;
+      var dot = el('span', 'filter__dot');
+      dot.setAttribute('aria-hidden', 'true');
+      btn.appendChild(dot);
+      btn.appendChild(el('span', null, cat.label));
+      btn.addEventListener('click', function () {
+        if (activeCat === cat.id) return;
+        activeCat = cat.id;
+        row.querySelectorAll('.filter').forEach(function (b) {
+          b.setAttribute('aria-pressed', b.dataset.cat === activeCat ? 'true' : 'false');
+        });
+        renderList();
+      });
+      row.appendChild(btn);
+    });
+  }
+
   function renderList() {
     var box = $('offer-list');
     box.textContent = '';
 
-    $('offers-counter').textContent = state.offers.length
-      ? 'В каталоге ' + state.offers.length + ' шт. Порядок в списке — порядок на сайте.'
-      : 'Каталог пуст. Добавьте первый оффер через форму слева.';
+    var total = state.offers.length;
+    var shown = activeCat === 'all'
+      ? total
+      : state.offers.filter(function (o) { return o.cat === activeCat; }).length;
+    var catName = activeCat === 'all'
+      ? 'Все офферы'
+      : (catById(activeCat) ? catById(activeCat).label : activeCat);
+
+    $('offers-counter').textContent = !total
+      ? 'Каталог пуст. Нажмите «Добавить оффер».'
+      : activeCat === 'all'
+        ? 'Все офферы: ' + total + ' шт.'
+        : catName + ': ' + shown + ' шт. (всего в каталоге ' + total + ')';
+
+    if (total && !shown) {
+      box.appendChild(el('li', 'admin-list__empty',
+        'В категории «' + catName + '» пока нет офферов. Нажмите «Добавить оффер».'));
+      return;
+    }
 
     state.offers.forEach(function (o, i) {
-      var li = el('li', 'admin-item' + (i === editing ? ' admin-item--editing' : ''));
+      if (activeCat !== 'all' && o.cat !== activeCat) return;
+
+      var li = el('li', 'admin-item');
 
       var src = logoSrc(o.logo, o.logoExt);
       if (src) {
@@ -569,9 +631,7 @@
       li.appendChild(text);
 
       var tools = el('div', 'admin-item__tools');
-      tools.appendChild(toolBtn('Редактировать', o, i, 'edit'));
-      tools.appendChild(toolBtn('Поднять выше', o, i, 'up', i === 0));
-      tools.appendChild(toolBtn('Опустить ниже', o, i, 'down', i === state.offers.length - 1));
+      tools.appendChild(toolBtn('Изменить', o, i, 'edit'));
       tools.appendChild(toolBtn('Удалить', o, i, 'del'));
       li.appendChild(tools);
 
@@ -910,6 +970,7 @@
   });
 
   renderSpecFields('', null);
+  renderCatFilters();
   renderList();
   renderTextsForm();
   renderExport();
@@ -1023,15 +1084,32 @@
       ? 'Оффер «' + offer.partner + ' — ' + offer.title + '» добавлен в каталог.'
       : 'Оффер «' + offer.partner + ' — ' + offer.title + '» сохранён.');
 
-    resetForm();
+    /* Новый оффер показываем в его категории, чтобы он сразу был на виду. */
+    if (isNew && offer.cat) activeCat = offer.cat;
+
+    $('offer-dialog').close();
+    renderCatFilters();   /* категория могла появиться — обновляем кнопки */
+    resetForm();          /* чистит форму и перерисовывает список */
+    $('list-title').focus();
   });
 
-  $('form-clear').addEventListener('click', function () {
-    var dirty = ['f-partner', 'f-title', 'f-url', 'f-tag'].some(function (id) { return $(id).value.trim(); });
-    if (dirty && !confirm('Очистить форму? Несохранённые данные оффера пропадут.')) return;
+  $('offer-add').addEventListener('click', function () {
     resetForm();
-    $('f-cat').focus();
+    /* Открыли «Добавить» внутри категории — сразу подставляем её,
+       чтобы новый оффер по умолчанию попал туда, где человек находится. */
+    if (activeCat && activeCat !== 'all') {
+      $('f-cat').value = activeCat;
+      renderSpecFields(activeCat, null);
+    }
+    openOfferDialog();
   });
+
+  function closeOfferDialog() { $('offer-dialog').close(); }
+  $('offer-dialog-close').addEventListener('click', closeOfferDialog);
+  $('offer-cancel').addEventListener('click', closeOfferDialog);
+  /* Escape/крестик/Отмена — сбрасываем «редактируемый», чтобы следующее
+     открытие «Добавить» не приняли за правку. */
+  $('offer-dialog').addEventListener('close', function () { editing = -1; });
 
   $('texts-form').addEventListener('submit', function (e) {
     e.preventDefault();
@@ -1071,6 +1149,7 @@
     if (!confirm('Отменить все правки и вернуться к тому, что сейчас опубликовано на сайте?')) return;
     try { localStorage.removeItem(DRAFT_KEY); } catch (e) {}
     load();
+    renderCatFilters();
     resetForm();
     renderTextsForm();
     renderExport();

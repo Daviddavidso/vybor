@@ -368,3 +368,7 @@ textarea#export-text { font-family: 'Geist Mono', ui-monospace, monospace; font-
   .admin-item { grid-template-columns: 40px minmax(0, 1fr); }
   .admin-item__tools { grid-column: 1 / -1; }
 }
+
+/* Тот же предохранитель, что и на сайте: длинное значение в поле или в
+   предпросмотре переносится, а не вылезает за край панели. */
+body { overflow-wrap: break-word; }

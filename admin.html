@@ -7,9 +7,9 @@
 <meta name="robots" content="noindex, nofollow">
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
 <meta name="color-scheme" content="dark">
-<link rel="stylesheet" href="fonts/fonts.css?v=202608270001">
-<link rel="stylesheet" href="styles.css?v=202608270001">
-<link rel="stylesheet" href="admin.css?v=202608270001">
+<link rel="stylesheet" href="fonts/fonts.css?v=202608270002">
+<link rel="stylesheet" href="styles.css?v=202608270002">
+<link rel="stylesheet" href="admin.css?v=202608270002">
 <style>
 /* Экран входа в админку ВЫБОРА. Виден только пока на body висит класс admin--locked. */
 body.admin--locked > *:not(#login-gate){ display:none !important; }
@@ -115,8 +115,7 @@ body.admin--locked #login-gate{ position:fixed; inset:0; z-index:1000; display:g
     <p class="admin-intro">
       Правки сохраняются в этом браузере и сразу видны в предпросмотре у вас на экране.
       Чтобы их увидели посетители, нажмите <strong>«Сохранить на сайт»</strong> вверху страницы —
-      сайт обновится сам в течение пары минут. Запасной путь, если сохранение недоступно:
-      <strong>«Скачать data.js»</strong> внизу страницы и отправить файл разработчику.
+      панель подскажет остальное. Строка под кнопками показывает, что сейчас на сайте.
     </p>
 
     <!-- Общий индикатор состояния. Живёт постоянно, не пересоздаётся. -->
@@ -368,8 +367,8 @@ body.admin--locked #login-gate{ position:fixed; inset:0; z-index:1000; display:g
 </dialog>
 
 <!-- Сайт живёт на GitHub Pages, PHP тут нет — каталог грузится обычным файлом. -->
-<script src="data.js?v=202608270001"></script>
-<script src="admin.js?v=202608270001"></script>
+<script src="data.js?v=202608270002"></script>
+<script src="admin.js?v=202608270002"></script>
 <!-- Сохранение прямо на сайт. Кнопки рисует publish.js; публикует их сервис
      на Vercel: он проверяет пароль и кладёт data.js в репозиторий сайта,
      GitHub Pages пересобирает страницы за минуту-другую. Если сервис
@@ -377,11 +376,12 @@ body.admin--locked #login-gate{ position:fixed; inset:0; z-index:1000; display:g
 <script>
   window.PUBLISH = {
     api: 'https://vybor-publish.vercel.app/api/publish',
+    zipUrl: 'https://codeload.github.com/Daviddavidso/vybor/zip/refs/heads/main',
     build: function () { return window.VYBOR_ADMIN.buildDataFile(); },
     confirmText: 'Каталог на сайте будет заменён этой версией.'
   };
 </script>
-<script src="publish.js?v=202608270001"></script>
+<script src="publish.js?v=202608270002"></script>
 <script>
 /* Вход в админку ВЫБОРА. Пароль проверяется на стороне браузера, поэтому работает
    и на GitHub Pages, где PHP нет. В исходнике страницы лежит не сам пароль,

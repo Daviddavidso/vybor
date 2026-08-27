@@ -33,6 +33,11 @@
     try { if (t) localStorage.setItem(TOKEN_KEY, t); else localStorage.removeItem(TOKEN_KEY); } catch (e) {}
   }
 
+  /* Пока сервис публикации недоступен, панель работает в ручном режиме:
+     «Сохранить на сайт» скачивает файл каталога для отправки разработчику,
+     «Скачать сайт целиком» ведёт на архив репозитория. */
+  var manual = false;
+
   var inFlight = false;
   var reqSeq = 0;
   var authed = false;
@@ -86,8 +91,9 @@
     '@keyframes pubspin { to { transform: rotate(360deg); } }',
     '@media (prefers-reduced-motion: reduce) { .pub__spin { display: none; }',
     '  .pub__btn, .pub__btn:hover { transition: none; transform: none; } }',
-    '.pub__dlg { max-width: 440px; padding: 22px; border: 1px solid rgba(128,128,128,.6);',
-    '            border-radius: 14px; background: Canvas; color: CanvasText; }',
+    '.pub__dlg { max-width: 440px; padding: 22px; border: 1px solid light-dark(#c9c9d1, #3a3a44);',
+    '            border-radius: 14px; background: light-dark(#ffffff, #17171d); color: CanvasText;',
+    '            box-shadow: 0 20px 60px rgba(0,0,0,.55); }',
     '.pub__dlg::backdrop { background: rgba(0,0,0,.7); }',
     '.pub__dlg input[type="password"], .pub__dlg input[type="text"] { min-height: 44px; padding: 10px 12px; width: 100%;',
     '            border: 1px solid rgba(128,128,128,.9); border-radius: 10px;',
@@ -402,7 +408,32 @@
 
   /* ---------------------------------------------- кнопки --------------- */
 
+  /* Ручной путь: тот же файл, что и «Скачать data.js», но с объяснением. */
+  function manualDownload() {
+    var text;
+    try { text = cfg.build(); } catch (e) { say('Не получилось собрать файл. Попробуйте кнопку «Скачать data.js» внизу.', true); return; }
+    var a = document.createElement('a');
+    a.href = URL.createObjectURL(new Blob([text], { type: 'text/javascript' }));
+    a.download = 'data.js';
+    document.body.appendChild(a);
+    a.click();
+    setTimeout(function () { URL.revokeObjectURL(a.href); a.remove(); }, 1000);
+    if (stateLine) {
+      stateLine.removeAttribute('data-dirty');
+      stateLine.textContent = 'Файл data.js с правками скачан. Отправьте его разработчику — и правки появятся на сайте.';
+    }
+    say('Файл data.js скачан. Отправьте его разработчику — и правки появятся на сайте.');
+  }
+
   function onSaveClick() {
+    if (manual) {
+      ask('Сохранение через разработчика',
+          'Сейчас скачается файл data.js с вашими правками. Отправьте его разработчику в Telegram — ' +
+          'он выложит правки на сайт.',
+          'Скачать файл',
+          manualDownload);
+      return;
+    }
     if (inFlight) { say('Идёт сохранение, подождите.'); return; }
     if (typeof cfg.validate === 'function' && !cfg.validate()) return;
     ask('Сохранить каталог на сайте?',
@@ -430,6 +461,10 @@
   });
 
   btnZip.addEventListener('click', function () {
+    if (manual) {
+      if (cfg.zipUrl) { window.location.href = cfg.zipUrl; say('Архив сайта пошёл в загрузки.'); }
+      return;
+    }
     say('Собираю архив сайта…');
     api('zip', null, 15000).then(function (res) {
       if (res.status === 401) { authed = false; setToken(''); afterLogin = null; openAuth(); return; }
@@ -543,13 +578,18 @@
     /* Правки в админке модуль не отслеживает — просто пересчитываем состояние. */
     setInterval(refresh, 2000);
   }).catch(function () {
-    /* Публиковать некуда — не дразним кнопками, но поясняющую строку
-       оставляем на виду: панель без объяснения выглядит сломанной. */
-    [btnSave, extraSave, btnZip, btnRoll, btnOut].forEach(function (b) { if (b) b.hidden = true; });
+    /* Сервис публикации недоступен — переходим в ручной режим: «Сохранить
+       на сайт» скачивает файл для отправки разработчику, «Скачать сайт
+       целиком» отдаёт архив с GitHub. Возврат версии без сервиса невозможен. */
+    manual = true;
+    if (btnSave) btnSave.hidden = false;
+    if (btnZip) btnZip.hidden = !cfg.zipUrl;
+    if (btnRoll) btnRoll.hidden = true;
+    if (btnOut) btnOut.hidden = true;
     if (stateLine) {
       stateLine.removeAttribute('data-dirty');
-      stateLine.textContent = 'Сохранение на сайт сейчас недоступно — нет связи с сервисом публикации. '
-        + 'Правки остаются в этом браузере; выгрузить их можно кнопкой «Скачать data.js» внизу страницы.';
+      stateLine.textContent = 'Правки сохраняются в этом браузере. «Сохранить на сайт» скачает файл каталога — '
+        + 'отправьте его разработчику, и правки появятся на сайте.';
     }
   });
 })();

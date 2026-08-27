@@ -23,6 +23,16 @@
   if (!cfg || typeof cfg.build !== 'function') return;
 
   var API = cfg.api || 'api.php';
+
+  /* Вход подтверждает не cookie, а токен: сервис публикации живёт на другом
+     домене (vercel.app), и cookie туда из браузера не ходят. Токен выдаёт
+     сервер после пароля, живёт 30 дней. */
+  var TOKEN_KEY = 'vybor:publish-token';
+  function getToken() { try { return localStorage.getItem(TOKEN_KEY) || ''; } catch (e) { return ''; } }
+  function setToken(t) {
+    try { if (t) localStorage.setItem(TOKEN_KEY, t); else localStorage.removeItem(TOKEN_KEY); } catch (e) {}
+  }
+
   var inFlight = false;
   var reqSeq = 0;
   var authed = false;
@@ -33,30 +43,58 @@
 
   /* ---------------------------------------------- разметка ------------- */
 
+  /* Кнопки — в стиле стеклянных пилюль сайта (.glass в styles.css): корпус
+     из полупрозрачного стекла, блик по верхней кромке, у главной — красная
+     заливка #E4142A→#C81022→#96101F (белый текст на ней 5.9:1; плоский
+     ярко-красный #FF2D2D в заливку нельзя — белый текст падает до 3.7:1).
+     Светлая рамка обязательна: она несёт контраст границы 3:1 на тёмном фоне. */
   var CSS = [
-    '.pub { margin: 20px 0; padding: 16px 18px; border: 1px solid rgba(128,128,128,.45);',
-    '       border-radius: 14px; display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }',
-    '.pub__btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px;',
-    '            min-height: 44px; padding: 0 16px; border-radius: 12px; cursor: pointer;',
-    '            border: 1px solid currentColor; background: transparent; color: inherit;',
-    '            font: inherit; font-weight: 600; }',
-    '.pub__btn--main { background: #1c7a3e; border-color: #1c7a3e; color: #fff; }',
+    '.pub { margin: 20px 0; padding: 16px 18px; border: 1px solid rgba(255,255,255,.14);',
+    '       border-radius: 18px; display: flex; flex-wrap: wrap; gap: 10px; align-items: center;',
+    '       isolation: isolate; }',
+    '.pub[hidden], .pub__btn[hidden] { display: none; }',
+    '.pub__btn { position: relative; isolation: isolate; display: inline-flex; align-items: center;',
+    '            justify-content: center; gap: 8px; min-height: 44px; padding: 10px 20px;',
+    '            border: 1px solid var(--glass-line, rgba(255,255,255,.40)); border-radius: 999px;',
+    '            cursor: pointer; color: var(--text, #fff); font: inherit; font-weight: 500; font-size: 15px;',
+    '            background: linear-gradient(180deg, rgba(255,255,255,.20) 0%, rgba(255,255,255,.05) 38%,',
+    '              rgba(255,255,255,.02) 62%, rgba(255,255,255,.12) 100%), var(--glass-body, rgba(22,22,28,.55));',
+    '            -webkit-backdrop-filter: blur(18px) saturate(170%); backdrop-filter: blur(18px) saturate(170%);',
+    '            box-shadow: inset 0 1.5px 0 rgba(255,255,255,.72), inset 0 -12px 26px rgba(255,255,255,.06),',
+    '              0 14px 34px -14px rgba(0,0,0,.95);',
+    '            transition: transform .28s ease, border-color .28s ease; }',
+    '.pub__btn::before { content: ""; position: absolute; left: 7%; right: 7%; top: 2px; height: 42%;',
+    '            border-radius: 999px; background: linear-gradient(180deg, rgba(255,255,255,.6), rgba(255,255,255,0));',
+    '            filter: blur(4px); opacity: .55; pointer-events: none; }',
+    '.pub__btn:hover { transform: translateY(-2px); border-color: rgba(255,255,255,.55); }',
+    '.pub__btn:active { transform: translateY(0); }',
+    '.pub__btn:focus-visible { outline: 2px solid #FFFFFF; outline-offset: 3px;',
+    '            box-shadow: 0 0 0 2px #08080A, inset 0 1.5px 0 rgba(255,255,255,.72),',
+    '              0 14px 34px -14px rgba(0,0,0,.95); }',
+    '.pub__btn--main { border-color: rgba(255,255,255,.45); color: #fff;',
+    '            background: linear-gradient(180deg, rgba(255,255,255,.26) 0%, rgba(255,255,255,.06) 34%,',
+    '              rgba(255,45,45,.18) 58%, rgba(255,255,255,.14) 100%),',
+    '              linear-gradient(180deg, #E4142A 0%, var(--accent-fill, #C81022) 55%, #96101F 100%); }',
+    '.pub__btn--main::after { content: ""; position: absolute; left: 8%; right: 8%; bottom: -14px; height: 26px;',
+    '            z-index: -1; border-radius: 999px; background: var(--accent, #FF2D2D); filter: blur(18px);',
+    '            opacity: .5; pointer-events: none; }',
     '.pub__btn[aria-disabled="true"] { cursor: progress; }',
     '.pub__state { flex: 1 1 100%; margin: 0; font-size: .92rem; }',
-    '.pub__state[data-dirty="true"] { color: #b06a00; font-weight: 600; }',
+    '.pub__state[data-dirty="true"] { color: light-dark(#8A5300, #FFB454); font-weight: 600; }',
     '.pub__spin { width: 14px; height: 14px; border: 2px solid currentColor;',
     '             border-right-color: transparent; border-radius: 50%; animation: pubspin .8s linear infinite; }',
     '@keyframes pubspin { to { transform: rotate(360deg); } }',
-    '@media (prefers-reduced-motion: reduce) { .pub__spin { display: none; } }',
+    '@media (prefers-reduced-motion: reduce) { .pub__spin { display: none; }',
+    '  .pub__btn, .pub__btn:hover { transition: none; transform: none; } }',
     '.pub__dlg { max-width: 440px; padding: 22px; border: 1px solid rgba(128,128,128,.6);',
     '            border-radius: 14px; background: Canvas; color: CanvasText; }',
     '.pub__dlg::backdrop { background: rgba(0,0,0,.7); }',
-    '.pub__dlg input[type="password"] { min-height: 44px; padding: 10px 12px; width: 100%;',
-    '            border: 1px solid rgba(128,128,128,.7); border-radius: 10px;',
+    '.pub__dlg input[type="password"], .pub__dlg input[type="text"] { min-height: 44px; padding: 10px 12px; width: 100%;',
+    '            border: 1px solid rgba(128,128,128,.9); border-radius: 10px;',
     '            background: Canvas; color: CanvasText; font: inherit; }',
     '.pub__row { display: flex; gap: 8px; align-items: flex-start; }',
     '.pub__row input { flex: 1 1 auto; min-width: 0; }',
-    '.pub__err { color: #c62828; font-weight: 600; font-size: .88rem; min-height: 0; }',
+    '.pub__err { color: light-dark(#C62828, #FFB4B4); font-weight: 600; font-size: .88rem; min-height: 0; }',
     '.pub__err:empty { display: none; }',
     '.pub__hint { opacity: .75; font-size: .85rem; }',
     '.pub__vh { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0;',
@@ -191,8 +229,7 @@
     return fetch(API, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(Object.assign({ action: action }, payload || {})),
-      credentials: 'same-origin',
+      body: JSON.stringify(Object.assign({ action: action, token: getToken() }, payload || {})),
       signal: ctrl.signal
     }).then(function (res) {
       /* Успех — только настоящий JSON с ok:true. Иначе страница-заглушка
@@ -279,6 +316,7 @@
 
       if (res.status === 401) {
         authed = false;
+        setToken('');
         afterLogin = function () { run(action); };
         openAuth();
         return;
@@ -291,9 +329,9 @@
       btnOut.hidden = false; btnZip.hidden = false; btnRoll.hidden = false;
       refresh();
       say(action === 'rollback'
-        ? 'Прежняя версия вернулась на сайт. Обновите страницу сайта.'
-        : 'Изменения на сайте. Обновите страницу сайта, чтобы их увидеть.');
-      if (action === 'rollback') setTimeout(function () { location.reload(); }, 600);
+        ? 'Прежняя версия возвращается на сайт: изменения появятся у посетителей в течение пары минут.'
+        : 'Сохранено. Сайт обновится сам в течение пары минут.');
+      if (action === 'rollback') setTimeout(function () { location.reload(); }, 1500);
     }).catch(function (err) {
       if (my !== reqSeq) return;
       clearTimeout(timers.slow);
@@ -384,22 +422,25 @@
   });
 
   btnOut.addEventListener('click', function () {
-    api('logout').then(function () {
-      authed = false;
-      btnOut.hidden = true;
-      say('Вы вышли. Правки остались в браузере.');
-    }).catch(function () { say('Связи с сайтом нет.', true); });
+    api('logout').catch(function () {});   /* серверу это только для сведения */
+    setToken('');
+    authed = false;
+    btnOut.hidden = true;
+    say('Вы вышли. Правки остались в браузере.');
   });
 
   btnZip.addEventListener('click', function () {
-    var form = document.createElement('form');
-    form.method = 'POST';
-    form.action = API + '?action=zip';
-    form.style.display = 'none';
-    document.body.appendChild(form);
-    form.submit();
-    setTimeout(function () { form.remove(); }, 1000);
-    say('Собираю архив сайта. Файл появится в загрузках.');
+    say('Собираю архив сайта…');
+    api('zip', null, 15000).then(function (res) {
+      if (res.status === 401) { authed = false; setToken(''); afterLogin = null; openAuth(); return; }
+      if (res.ok && res.data.ok && res.data.url) {
+        /* Ссылка отдаёт файл (attachment), страница никуда не уходит. */
+        window.location.href = res.data.url;
+        say('Архив сайта пошёл в загрузки.');
+      } else {
+        say(problem(res), true);
+      }
+    }).catch(function () { say('Связи с сайтом нет — архив не собрался. Попробуйте ещё раз.', true); });
   });
 
   /* ---------------------------------------------- вход ----------------- */
@@ -453,6 +494,7 @@
       ok.setAttribute('aria-disabled', 'false');
       if (res.ok && res.data.ok) {
         authed = true;
+        if (res.data.token) setToken(res.data.token);
         lastPublished = res.data.published || lastPublished;
         btnOut.hidden = false; btnZip.hidden = false; btnRoll.hidden = false;
         var next = afterLogin;
@@ -501,14 +543,13 @@
     /* Правки в админке модуль не отслеживает — просто пересчитываем состояние. */
     setInterval(refresh, 2000);
   }).catch(function () {
-    /* Публиковать некуда — не дразним кнопкой. Остаётся «Скачать
-       резервную копию», её рисует ядро админки. */
-    if (box) box.hidden = true;
+    /* Публиковать некуда — не дразним кнопками, но поясняющую строку
+       оставляем на виду: панель без объяснения выглядит сломанной. */
     [btnSave, extraSave, btnZip, btnRoll, btnOut].forEach(function (b) { if (b) b.hidden = true; });
     if (stateLine) {
       stateLine.removeAttribute('data-dirty');
-      stateLine.textContent = 'Сохранение на сайт отсюда не работает: страница открыта не с сайта. '
-        + 'Правки остаются в браузере — выгрузить их можно кнопкой «Скачать резервную копию».';
+      stateLine.textContent = 'Сохранение на сайт сейчас недоступно — нет связи с сервисом публикации. '
+        + 'Правки остаются в этом браузере; выгрузить их можно кнопкой «Скачать data.js» внизу страницы.';
     }
   });
 })();

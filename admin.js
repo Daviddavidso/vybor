@@ -20,7 +20,7 @@
     ['akbars', '.png', 'Ак Барс'], ['alfa', '.png', 'Альфа-Банк'],
     ['bistrodengi', '.png', 'Быстроденьги'], ['denginadom', '.png', 'Деньги на дом'],
     ['dozarplaty', '.png', 'До зарплаты'], ['ekapusta', '.png', 'Екапуста'],
-    ['finmoll', '.png', 'Финмолл'], ['forabank', '.png', 'Фора-Банк'],
+    ['finmoll', '.png', 'Финмолл'], ['forabank', '.svg', 'Фора-Банк'],
     ['gpb', '.png', 'Газпромбанк'], ['ligamfo', '.png', 'ЛигаМФО'],
     ['limezaim', '.png', 'Лайм-Займ'], ['maxcredit', '.png', 'Max Credit'],
     ['migcredit', '.png', 'МигКредит'], ['moneyman', '.png', 'MoneyMan'],
@@ -39,7 +39,15 @@
     ['modulbank', '.png', 'Модульбанк'], ['nskbl', '.png', 'Банк Левобережный'],
     ['pochtabank', '.png', 'Почта Банк'], ['raiffeisen', '.png', 'Райффайзен Банк'],
     ['rshb', '.png', 'Россельхозбанк'], ['tochka', '.png', 'Точка'],
-    ['uralsib', '.png', 'Уралсиб'], ['webzaim', '.png', 'Веб-займ']
+    ['uralsib', '.png', 'Уралсиб'], ['webzaim', '.png', 'Веб-займ'],
+    /* Добавлены 18.09.2026 по списку клиента (иконки 128px + svg). */
+    ['adengi', '.png', 'А Деньги'], ['centrofinans', '.png', 'Центрофинанс'],
+    ['crediteurope', '.svg', 'Кредит Европа Банк'], ['dengisrazu', '.png', 'Деньги сразу'],
+    ['joymoney', '.png', 'Joymoney'], ['nadodeneg', '.svg', 'Надо денег'],
+    ['oneclickmoney', '.png', 'OneClickMoney'], ['privetsosed', '.png', 'Привет Сосед'],
+    ['rocketman', '.png', 'Рокетмен'], ['srochnodengi', '.png', 'Срочно Деньги'],
+    ['svoiludi', '.png', 'Свои Люди'], ['umnye', '.svg', 'Умные Наличные'],
+    ['zaymigo', '.png', 'Zaymigo']
   ];
 
   /* Готовые логотипы банков и МФО: те же файлы из папки logos, разложенные
@@ -50,18 +58,28 @@
     { label: 'Банки', items: [
       ['ozon', 'Ozon Банк'], ['akbars', 'Ак Барс Банк'], ['alfa', 'Альфа-Банк'],
       ['zenit', 'Банк Зенит'], ['nskbl', 'Банк Левобережный'], ['bspb', 'Банк Санкт-Петербург'],
-      ['vtb', 'ВТБ'], ['gpb', 'Газпромбанк'], ['lockobank', 'Локо-Банк'],
-      ['modulbank', 'Модульбанк'], ['mts', 'МТС Банк'], ['otp', 'ОТП Банк'],
-      ['pochtabank', 'Почта Банк'], ['psb', 'ПСБ'], ['raiffeisen', 'Райффайзен Банк'],
-      ['renessans', 'Ренессанс Банк'], ['rshb', 'Россельхозбанк'], ['sber', 'Сбербанк'],
-      ['sovcom', 'Совкомбанк'], ['tbank', 'Т-Банк'], ['tochka', 'Точка'],
-      ['ubrr', 'УБРиР'], ['uralsib', 'Уралсиб'], ['halva', 'Халва']
+      ['vtb', 'ВТБ'], ['gpb', 'Газпромбанк'], ['crediteurope', 'Кредит Европа Банк'],
+      ['lockobank', 'Локо-Банк'], ['modulbank', 'Модульбанк'], ['mts', 'МТС Банк'],
+      ['otp', 'ОТП Банк'], ['pochtabank', 'Почта Банк'], ['psb', 'ПСБ'],
+      ['raiffeisen', 'Райффайзен Банк'], ['renessans', 'Ренессанс Банк'], ['rshb', 'Россельхозбанк'],
+      ['sber', 'Сбербанк'], ['sovcom', 'Совкомбанк'], ['tbank', 'Т-Банк'],
+      ['tochka', 'Точка'], ['ubrr', 'УБРиР'], ['uralsib', 'Уралсиб'],
+      ['forabank', 'Фора-Банк'], ['halva', 'Халва']
     ] },
     { label: 'МФО', items: [
-      ['carmoney', 'CarMoney'], ['moneyman', 'MoneyMan'], ['bistrodengi', 'Быстроденьги'],
-      ['webzaim', 'Веб-займ'], ['webbankir', 'Веббанкир'], ['dozarplaty', 'До Зарплаты'],
-      ['ekapusta', 'еКапуста'], ['zaymer', 'Займер'], ['limezaim', 'Лайм-Займ'],
-      ['migcredit', 'МигКредит'], ['platiza', 'Платиза'], ['turbozaim', 'Турбозайм']
+      ['carmoney', 'CarMoney'], ['joymoney', 'Joymoney'], ['maxcredit', 'Max Credit'],
+      ['moneyman', 'MoneyMan'], ['oneclickmoney', 'OneClickMoney'], ['zaymigo', 'Zaymigo'],
+      ['adengi', 'А Деньги'], ['bistrodengi', 'Быстроденьги'], ['webzaim', 'Веб-займ'],
+      ['webbankir', 'Веббанкир'], ['dengisrazu', 'Деньги сразу'], ['denginadom', 'Деньги на дом'],
+      ['dozarplaty', 'До Зарплаты'], ['ekapusta', 'еКапуста'], ['zaymer', 'Займер'],
+      ['limezaim', 'Лайм-Займ'], ['migcredit', 'МигКредит'], ['nadodeneg', 'Надо денег'],
+      ['platiza', 'Платиза'], ['privetsosed', 'Привет Сосед'], ['rocketman', 'Рокетмен'],
+      ['svoiludi', 'Свои Люди'], ['smsfinance', 'СМС Финанс'], ['srochnodengi', 'Срочно Деньги'],
+      ['turbozaim', 'Турбозайм'], ['umnye', 'Умные Наличные'], ['finmoll', 'Финмолл'],
+      ['centrofinans', 'Центрофинанс']
+    ] },
+    { label: 'Другие партнёры', items: [
+      ['ligamfo', 'ЛигаМФО'], ['nebus', 'Небус'], ['prostoyvopros', 'Простой вопрос']
     ] }
   ];
 
@@ -258,8 +276,10 @@
       }).join('') + '</optgroup>';
     });
 
-    /* Ссылка на чужой хостинг: файл не хранится у нас, в logo лежит URL. */
-    opts += '<option value="' + URL_LOGO + '"' + (isUrl ? ' selected' : '') + '>По ссылке из интернета…</option>';
+    /* Ссылка на чужой хостинг: файл не хранится у нас, в logo лежит URL.
+       Своя группа, чтобы пункт не читался как последний в списке МФО. */
+    opts += '<optgroup label="Из интернета"><option value="' + URL_LOGO + '"' + (isUrl ? ' selected' : '') +
+            '>Указать ссылку на картинку…</option></optgroup>';
 
     if (sel.indexOf('data:') === 0) {
       /* Немигрированный черновик: картинка лежит прямо в оффере. */
@@ -1030,6 +1050,7 @@
       /* Без перерисовки формы: фокус остаётся на поле файла, в селекте
          встаёт новая картинка, превью и ссылка скачивания — рядом. */
       syncLogoSelect('lib:' + name);
+      syncUrlField();   /* если был выбран пункт «по ссылке» — прячем поле URL */
       updateLogoAids();
       persist('Картинка добавлена в библиотеку и выбрана — не забудьте сохранить оффер.');
     }, function (msg) {

@@ -111,6 +111,26 @@ async function lastPublished() {
   } catch (e) { return { at: null, hash: null }; }
 }
 
+/* Право записи проверяем записью: создаём крошечный blob (в историю он
+   не попадает). Поле permissions.push у fine-grained токенов врёт — на него
+   полагаться нельзя. Результат держим 10 минут, чтобы не плодить запросы. */
+let writeCache = { value: null, at: 0 };
+async function canWrite() {
+  if (!process.env.GH_TOKEN) return false;
+  if (writeCache.value !== null && Date.now() - writeCache.at < 10 * 60 * 1000) return writeCache.value;
+  let okw = false;
+  try {
+    const r = await gh('/repos/' + REPO + '/git/blobs', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ content: 'vybor-publish health', encoding: 'utf-8' })
+    });
+    okw = r.status === 201;
+  } catch (e) { okw = false; }
+  writeCache = { value: okw, at: Date.now() };
+  return okw;
+}
+
 async function currentSha() {
   const r = await gh('/repos/' + REPO + '/contents/' + FILE + '?ref=' + BRANCH);
   if (!r.ok) throw new Error('GitHub не отдал текущий файл (' + r.status + ').');
@@ -163,7 +183,13 @@ module.exports = async (req, res) => {
 
   try {
     if (action === 'state') {
-      return out(200, { ok: true, auth: authed, published: await lastPublished() });
+      return out(200, { ok: true, ready: !!process.env.GH_TOKEN, auth: authed, published: await lastPublished() });
+    }
+
+    /* Самопроверка без пароля: подключён ли GitHub и пускает ли он писать.
+       Ничего не раскрывает, кроме «да/нет». */
+    if (action === 'health') {
+      return out(200, { ok: true, ready: !!process.env.GH_TOKEN, write: await canWrite() });
     }
 
     if (action === 'login') {

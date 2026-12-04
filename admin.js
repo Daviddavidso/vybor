@@ -108,6 +108,34 @@
     return n;
   }
 
+  /* Отпечаток каталога: по нему черновик понимает, с какой версии сайта
+     он начат. Хеш простой (FNV-1a) — нужен для сравнения, не для защиты. */
+  function signature(src) {
+    var s = JSON.stringify({ c: src.content, o: src.offers, l: src.library || [] });
+    var h = 0x811c9dc5;
+    for (var i = 0; i < s.length; i++) {
+      h ^= s.charCodeAt(i);
+      h = Math.imul(h, 0x01000193) >>> 0;
+    }
+    return s.length + '-' + h.toString(16);
+  }
+
+  function siteData() {
+    return {
+      content: clone(CONTENT),
+      offers: clone(OFFERS),
+      /* Старый data.js может быть собран до появления библиотеки. */
+      library: (typeof LIBRARY !== 'undefined' && Array.isArray(LIBRARY)) ? clone(LIBRARY) : []
+    };
+  }
+
+  /* Черновик, начатый со старой версии сайта, не открываем молча: иначе
+     «Сохранить на сайт» вернул бы на сайт устаревший каталог и стёр бы
+     всё, что появилось там позже. Такой черновик откладываем в сторону
+     (DRAFT_PREV_KEY) — его можно вернуть кнопкой. */
+  var DRAFT_PREV_KEY = 'vybor:draft-prev';
+  var staleDraft = false;
+
   function load() {
     var draft = null;
     try {
@@ -115,16 +143,71 @@
       if (raw) draft = JSON.parse(raw);
     } catch (e) { draft = null; }
 
+    var site = siteData();
+    var siteSig = signature(site);
+    staleDraft = false;
+
     if (draft && Array.isArray(draft.offers) && draft.content) {
-      state.content = draft.content;
-      state.offers = draft.offers;
-      state.library = Array.isArray(draft.library) ? draft.library : [];
-    } else {
-      state.content = clone(CONTENT);
-      state.offers = clone(OFFERS);
-      /* Старый data.js может быть собран до появления библиотеки. */
-      state.library = (typeof LIBRARY !== 'undefined' && Array.isArray(LIBRARY)) ? clone(LIBRARY) : [];
+      if (draft.base === siteSig) {
+        site = draft;
+      } else if (signature(draft) !== siteSig) {
+        try {
+          localStorage.setItem(DRAFT_PREV_KEY, JSON.stringify({
+            content: draft.content, offers: draft.offers,
+            library: Array.isArray(draft.library) ? draft.library : [],
+            keptAt: new Date().toISOString()
+          }));
+        } catch (e) {}
+        staleDraft = true;
+      }
+      if (site !== draft) { try { localStorage.removeItem(DRAFT_KEY); } catch (e) {} }
     }
+
+    state.content = site.content;
+    state.offers = site.offers;
+    state.library = Array.isArray(site.library) ? site.library : [];
+    state.base = siteSig;
+  }
+
+  /* Строка над каталогом: «на сайте новая версия, прежний черновик отложен». */
+  function renderStaleNote() {
+    var old = $('draft-note');
+    if (old) old.remove();
+    var prev = null;
+    try { prev = JSON.parse(localStorage.getItem(DRAFT_PREV_KEY) || 'null'); } catch (e) { prev = null; }
+    if (!staleDraft || !prev) return;
+
+    var box = el('div', 'admin-note');
+    box.id = 'draft-note';
+    box.appendChild(el('p', null,
+      'На сайте лежит более новая версия каталога, чем ваш черновик в этом браузере, ' +
+      'поэтому админка открыла версию с сайта. Прежний черновик не удалён — ' +
+      'его можно вернуть, если там были правки, которых нет на сайте.'));
+    var row = el('div', 'admin-note__row');
+    var btn = el('button', 'glass glass--sm');
+    btn.type = 'button';
+    btn.appendChild(el('span', 'glass__label', 'Вернуть прежний черновик'));
+    btn.addEventListener('click', function () {
+      if (!confirm('Открыть прежний черновик вместо версии с сайта? Пока вы не нажмёте «Сохранить на сайт», посетители его не увидят.')) return;
+      try {
+        prev.base = state.base;
+        localStorage.setItem(DRAFT_KEY, JSON.stringify(prev));
+        localStorage.removeItem(DRAFT_PREV_KEY);
+      } catch (e) {}
+      load();
+      renderCatFilters();
+      resetForm();
+      renderTextsForm();
+      renderExport();
+      box.remove();
+      say('Открыт прежний черновик. На сайте пока прежняя версия.');
+      var title = $('offers-admin-title');
+      if (title) { title.setAttribute('tabindex', '-1'); title.focus(); }
+    });
+    row.appendChild(btn);
+    box.appendChild(row);
+    var status = $('status');
+    status.parentNode.insertBefore(box, status);
   }
 
   function persist(message) {
@@ -994,6 +1077,7 @@
   renderList();
   renderTextsForm();
   renderExport();
+  renderStaleNote();
 
   /* Старые загрузки переехали в библиотеку — говорим об этом сразу,
      а не после первого сохранения. */

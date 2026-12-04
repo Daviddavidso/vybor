@@ -9,7 +9,7 @@
 <meta name="color-scheme" content="dark">
 <link rel="stylesheet" href="fonts/fonts.css?v=202608270002">
 <link rel="stylesheet" href="styles.css?v=202608270002">
-<link rel="stylesheet" href="admin.css?v=202608270002">
+<link rel="stylesheet" href="admin.css?v=202612040001">
 <style>
 /* Экран входа в админку ВЫБОРА. Виден только пока на body висит класс admin--locked. */
 body.admin--locked > *:not(#login-gate){ display:none !important; }
@@ -367,8 +367,8 @@ body.admin--locked #login-gate{ position:fixed; inset:0; z-index:1000; display:g
 </dialog>
 
 <!-- Сайт живёт на GitHub Pages, PHP тут нет — каталог грузится обычным файлом. -->
-<script src="data.js?v=202608270002"></script>
-<script src="admin.js?v=202609180001"></script>
+<script src="data.js?v=202612040001"></script>
+<script src="admin.js?v=202612040001"></script>
 <!-- Сохранение прямо на сайт. Кнопки рисует publish.js; публикует их сервис
      на Vercel: он проверяет пароль и кладёт data.js в репозиторий сайта,
      GitHub Pages пересобирает страницы за минуту-другую. Если сервис
@@ -381,7 +381,7 @@ body.admin--locked #login-gate{ position:fixed; inset:0; z-index:1000; display:g
     confirmText: 'Каталог на сайте будет заменён этой версией.'
   };
 </script>
-<script src="publish.js?v=202608270002"></script>
+<script src="publish.js?v=202612040001"></script>
 <script>
 /* Вход в админку ВЫБОРА. Пароль проверяется на стороне браузера, поэтому работает
    и на GitHub Pages, где PHP нет. В исходнике страницы лежит не сам пароль,

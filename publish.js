@@ -570,6 +570,9 @@
 
   api('state', null, 15000).then(function (res) {
     if (!(res.data && res.data.ok)) throw new Error('нет api.php');
+    /* Сервис отвечает, но ещё не подключён к GitHub — сохранять пока
+       некуда, остаёмся в ручном режиме, а не пугаем ошибкой «503». */
+    if (res.data.ready === false) throw new Error('сервис не подключён');
     authed = !!res.data.auth;
     lastPublished = res.data.published || lastPublished;
     btnOut.hidden = !authed; btnZip.hidden = !authed; btnRoll.hidden = !authed;

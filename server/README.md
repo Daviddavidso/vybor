@@ -1,3 +1,15 @@
+# С 04.12.2026: choice7.ru целиком на нашем хостинге
+
+Сайт, админка и сохранение — `/www/choice7.ru` (reg.ru u3622302, server106, 37.140.192.12).
+Заливка: `python3 -I server/deploy.py` (каталог data.js не трогает). Админка на хостинге —
+`panel.html` (admin.html → 301: reg.ru заворачивает пути со словом «admin» в антибот).
+deploy.py сам переименовывает admin.* → panel.* и ставит каталог/сохранение на свой домен
+(data.php, api.php) — исходники в репо не меняются, копия на GitHub Pages продолжает работать.
+Старый адрес `clearinfinance.ru/choice7/` — переходники (`server/legacy/`) на тот же каталог
+в `/www/choice7.ru`, чтобы старые вкладки и хвост DNS сохраняли туда же.
+
+Ниже — как было до переезда (сайт на GitHub Pages, каталог на clearinfinance.ru).
+
 # Сервер каталога ВЫБОРА (clearinfinance.ru/choice7)
 
 Сайт choice7.ru — статика на GitHub Pages, PHP там нет. Каталог, который

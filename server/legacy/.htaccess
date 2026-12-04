@@ -1,0 +1,5 @@
+# Старый адрес сервера каталога ВЫБОРА — только api.php и data.php (передают в /www/choice7.ru).
+Options -Indexes
+<FilesMatch "^(\.login-tries|published\.json|config\.php|data\.js)$">
+  Require all denied
+</FilesMatch>

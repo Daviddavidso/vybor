@@ -4,3 +4,7 @@
 .login-tries
 published.json
 data.js.prev
+
+# ключ подписи токенов сервера каталога (только на хостинге)
+server/choice7/config.php
+server/choice7/data.js

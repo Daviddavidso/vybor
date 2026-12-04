@@ -332,11 +332,15 @@
       authed = true;
       lastPublished = res.data.published || lastPublished;
       published = action === 'rollback' ? null : hashOf(snapshot());
+      try {
+        if (action === 'rollback' && typeof cfg.onRollback === 'function') cfg.onRollback();
+        if (action !== 'rollback' && typeof cfg.onPublished === 'function') cfg.onPublished();
+      } catch (e) {}
       btnOut.hidden = false; btnZip.hidden = false; btnRoll.hidden = false;
       refresh();
       say(action === 'rollback'
-        ? 'Прежняя версия возвращается на сайт: изменения появятся у посетителей в течение пары минут.'
-        : 'Сохранено. Сайт обновится сам в течение пары минут.');
+        ? 'Прежняя версия вернулась на сайт. Сейчас страница перезагрузится.'
+        : 'Сохранено — правки уже на сайте.');
       if (action === 'rollback') setTimeout(function () { location.reload(); }, 1500);
     }).catch(function (err) {
       if (my !== reqSeq) return;

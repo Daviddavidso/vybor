@@ -9,7 +9,7 @@
 <meta name="color-scheme" content="dark">
 <link rel="stylesheet" href="fonts/fonts.css?v=202608270002">
 <link rel="stylesheet" href="styles.css?v=202608270002">
-<link rel="stylesheet" href="admin.css?v=202612040001">
+<link rel="stylesheet" href="admin.css?v=202612040002">
 <style>
 /* Экран входа в админку ВЫБОРА. Виден только пока на body висит класс admin--locked. */
 body.admin--locked > *:not(#login-gate){ display:none !important; }
@@ -55,6 +55,7 @@ body.admin--locked #login-gate{ position:fixed; inset:0; z-index:1000; display:g
 .admin-dialog__head h3{ margin:0; }
 .admin-dialog__head .icon-btn{ flex:none; }
 </style>
+<link rel="preconnect" href="https://clearinfinance.ru">
 </head>
 <body class="admin admin--locked">
 
@@ -366,22 +367,27 @@ body.admin--locked #login-gate{ position:fixed; inset:0; z-index:1000; display:g
   </div>
 </dialog>
 
-<!-- Сайт живёт на GitHub Pages, PHP тут нет — каталог грузится обычным файлом. -->
-<script src="data.js?v=202612040001"></script>
-<script src="admin.js?v=202612040001"></script>
-<!-- Сохранение прямо на сайт. Кнопки рисует publish.js; публикует их сервис
-     на Vercel: он проверяет пароль и кладёт data.js в репозиторий сайта,
-     GitHub Pages пересобирает страницы за минуту-другую. Если сервис
-     недоступен, кнопки прячутся — остаётся путь «Скачать data.js». -->
+<!-- Каталог живёт на сервере сохранения (clearinfinance.ru/choice7) — его правит
+     админка кнопкой «Сохранить на сайт». Если сервер не ответил, берём копию
+     data.js из репозитория, чтобы витрина не осталась пустой. -->
+<script src="https://clearinfinance.ru/choice7/data.php"></script>
+<script>if (typeof OFFERS === 'undefined') document.write('<script src="data.js?v=202612040002"><\/script>');</script>
+<script src="admin.js?v=202612040002"></script>
+<!-- Сохранение прямо на сайт. Кнопки рисует publish.js; сохраняет сервер
+     clearinfinance.ru/choice7/api.php (наш хостинг с PHP): проверяет пароль и
+     кладёт каталог туда же, откуда его читает сайт, — правки видны сразу.
+     Если сервер недоступен, «Сохранить на сайт» скачивает data.js. -->
 <script>
   window.PUBLISH = {
-    api: 'https://vybor-publish.vercel.app/api/publish',
+    api: 'https://clearinfinance.ru/choice7/api.php',
     zipUrl: 'https://codeload.github.com/Daviddavidso/vybor/zip/refs/heads/main',
     build: function () { return window.VYBOR_ADMIN.buildDataFile(); },
+    onPublished: function () { window.VYBOR_ADMIN.markPublished(); },
+    onRollback: function () { window.VYBOR_ADMIN.dropDraft(); },
     confirmText: 'Каталог на сайте будет заменён этой версией.'
   };
 </script>
-<script src="publish.js?v=202612040001"></script>
+<script src="publish.js?v=202612040002"></script>
 <script>
 /* Вход в админку ВЫБОРА. Пароль проверяется на стороне браузера, поэтому работает
    и на GitHub Pages, где PHP нет. В исходнике страницы лежит не сам пароль,

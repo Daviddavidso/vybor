@@ -966,7 +966,19 @@
 
   /* Открываем наружу для модуля публикации (publish.js): он собирает тот же
      файл, что уходит в «Скачать data.js», и отправляет его на сайт. */
-  window.VYBOR_ADMIN = { buildDataFile: function () { return buildDataFile(); } };
+  window.VYBOR_ADMIN = {
+    buildDataFile: function () { return buildDataFile(); },
+    /* Каталог ушёл на сайт: черновик теперь «начат» с этой версии, и при
+       следующем открытии его не надо считать устаревшим. */
+    markPublished: function () {
+      state.base = signature(state);
+      try { localStorage.setItem(DRAFT_KEY, JSON.stringify(state)); } catch (e) {}
+    },
+    /* Откат: на сайте прежняя версия — черновик с отменённой больше не нужен. */
+    dropDraft: function () {
+      try { localStorage.removeItem(DRAFT_KEY); } catch (e) {}
+    }
+  };
 
   function buildDataFile() {
     var c = state.content;

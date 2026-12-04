@@ -1,0 +1,5 @@
+# Служебные файлы сохранения каталога не отдаём
+<FilesMatch "^(\.login-tries|published\.json|config\.php)$">
+  Require all denied
+</FilesMatch>
+Options -Indexes

@@ -72,11 +72,11 @@
 .admin-error a { color: #FFD5D5; }
 
 /* «На сайте новее, чем черновик» — спокойная плашка, не ошибка.
-   Текст #E8E8EE на #16161C ≈ 15:1, рамка .32 белого ≈ 3.4:1 к фону. */
+   Текст #E8E8EE на #16161C ≈ 14.8:1, рамка .38 белого ≈ 3.5:1 к фону страницы. */
 .admin-note {
   margin-top: 18px;
   padding: 16px 18px;
-  border: 1px solid rgba(255, 255, 255, .32);
+  border: 1px solid rgba(255, 255, 255, .38);
   border-radius: 14px;
   background: #16161C;
   color: #E8E8EE;

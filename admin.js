@@ -188,7 +188,9 @@
     btn.type = 'button';
     btn.appendChild(el('span', 'glass__label', 'Вернуть прежний черновик'));
     btn.addEventListener('click', function () {
-      if (!confirm('Открыть прежний черновик вместо версии с сайта? Пока вы не нажмёте «Сохранить на сайт», посетители его не увидят.')) return;
+      var dirty = signature(state) !== state.base;
+      if (!confirm('Открыть прежний черновик вместо версии с сайта? Пока вы не нажмёте «Сохранить на сайт», посетители его не увидят.' +
+                   (dirty ? ' Правки, сделанные сейчас, пропадут.' : ''))) return;
       try {
         prev.base = state.base;
         localStorage.setItem(DRAFT_KEY, JSON.stringify(prev));

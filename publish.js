@@ -341,7 +341,7 @@
       say(action === 'rollback'
         ? 'Прежняя версия вернулась на сайт. Сейчас страница перезагрузится.'
         : 'Сохранено — правки уже на сайте.');
-      if (action === 'rollback') setTimeout(function () { location.reload(); }, 1500);
+      if (action === 'rollback') setTimeout(function () { location.reload(); }, 3000);
     }).catch(function (err) {
       if (my !== reqSeq) return;
       clearTimeout(timers.slow);
